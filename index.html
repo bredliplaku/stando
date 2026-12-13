@@ -672,16 +672,20 @@
         </div>
     </div>
 
-    <div id="cat-companion" class="cat-companion">
-        <div id="cat-speech-bubble" class="cat-speech-bubble"></div>
-        <div data-cat-mascot></div>
-    </div>
+    <!-- The cat companion (shared with the other websites; see the top of
+         bredliplaku.com/js/cat-companion.js). It waits for sign-in, sits in the same corner as on
+         the other websites (the window's last 170px, so it needs 1360px beside the 1000px
+         panels), and stays under dialogs. Websites that embed Stando without data-stando-cat
+         get no cat: embed.js removes this element; data-stando-cat="vector" swaps the drawing. -->
+    <div id="cat-companion" data-style="pixel" data-show="manual" data-min-width="1360"
+        data-z-index="999" data-dark=".dark-mode"></div>
 
     <!-- Supabase must load before scripts.js (creates the auth client at parse time) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
     <script src="js/data-utils.js"></script>
     <script src="js/website.js"></script>
-    <script src="js/cat-mascot.js"></script>
+    <!-- Optional: Stando starts without it, if bredliplaku.com cannot be reached. -->
+    <script src="https://bredliplaku.com/js/cat-companion.js" data-stando-optional></script>
     <script src="js/scripts.js"></script>
 
 </body>

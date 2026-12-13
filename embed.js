@@ -4,8 +4,10 @@
     'use strict';
     const entry = document.currentScript;
     if (!entry || window.STANDO_EMBEDDED) return;
-    // The cat companion only on websites that ask for it.
+    // The cat companion only on websites that ask for it; data-stando-cat="vector" or "pixel"
+    // picks its drawing (without a value, Stando's own: pixel).
     const showCat = entry.hasAttribute('data-stando-cat');
+    const catStyle = entry.getAttribute('data-stando-cat');
     window.STANDO_EMBEDDED = true;
     const appBase = new URL('./', entry.src);
     const iconSelector = 'link[rel~="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]';
@@ -133,6 +135,7 @@
         page.querySelectorAll(iconSelector).forEach(node => node.remove());
         // Remove before mounting, so the cat never flashes on websites that don't opt in.
         if (!showCat) page.getElementById('cat-companion')?.remove();
+        else if (catStyle === 'vector' || catStyle === 'pixel') page.getElementById('cat-companion')?.setAttribute('data-style', catStyle);
         page.querySelectorAll('[src], link[href], video[poster]').forEach(node => {
             for (const attr of ['src', 'href', 'poster']) {
                 if (node.hasAttribute(attr)) node.setAttribute(attr, new URL(node.getAttribute(attr), appBase).href);

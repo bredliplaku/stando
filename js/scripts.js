@@ -1257,16 +1257,12 @@ function clearAllAppData() {
         localStorage.removeItem(key);
     });
 
-    // Trigger exit animation if cat is visible
-    const cat = document.getElementById('cat-companion');
-    if (cat && cat.classList.contains('visible')) {
-        cat.classList.remove('visible');
-        // Wait for animation (500ms) before reloading
-        setTimeout(() => {
-            window.location.reload();
-        }, 500);
+    // A cat in view slides away first (500ms), then the page reloads.
+    const cat = window.CatCompanion;
+    if (cat?.element?.classList.contains('visible')) {
+        cat.hide();
+        setTimeout(() => window.location.reload(), 500);
     } else {
-        // Refresh immediately if no cat
         window.location.reload();
     }
 }
@@ -1882,16 +1878,7 @@ function setupEventListeners() {
 
     if (logoutBtn) {
         logoutBtn.addEventListener('click', handleSignoutClick);
-        logoutBtn.addEventListener('click', () => {
-            const cat = document.getElementById('cat-companion');
-            if (cat) {
-                cat.classList.remove('visible');
-                // Wait for transition to finish
-                setTimeout(() => {
-                    cat.style.display = 'none';
-                }, 400);
-            }
-        });
+        logoutBtn.addEventListener('click', () => window.CatCompanion?.hide());
     }
 
     // Table header sort listeners
@@ -5492,14 +5479,8 @@ async function onSuccessfulAuth(isRestore = false) {
         resolveEmailAttachmentLink(attachmentParam);
     }
 
-    // Show cat companion with transition
-    const cat = document.getElementById('cat-companion');
-    if (cat) {
-        cat.style.display = 'block';
-        // Force reflow
-        void cat.offsetHeight;
-        cat.classList.add('visible');
-    }
+    // The cat companion slides in once signed in (index.html has it wait).
+    window.CatCompanion?.show();
 
     try {
         // --- PHASE 1: CRITICAL BOOT ---
@@ -15706,24 +15687,11 @@ function selectCourseButton(course) {
 }
 
 /**
- * Initializes the Cat Companion with optimized logic.
- * Features: Accessibility, No-Flicker text swapping, uniqueness check.
+ * What the cat companion says in Stando. The cat itself, its bubble, and where and when it shows
+ * come from bredliplaku.com/js/cat-companion.js, shared with the other websites, and
+ * #cat-companion in index.html.
  */
 function setupCatCompanion() {
-    const cat = document.getElementById('cat-companion');
-    const bubble = document.getElementById('cat-speech-bubble');
-    if (!cat || !bubble || cat.dataset.initialized === "true") return;
-
-    // Accessibility: Make it interactive for keyboard users
-    cat.setAttribute('role', 'button');
-    cat.setAttribute('tabindex', '0');
-    cat.setAttribute('aria-label', 'Cat Companion: Click for a message');
-
-    let bubbleTimeout;
-    let animationTimeout;
-    let lastIndex = -1;
-
-    // Add your custom messages here
     const messages = [
         // --- 🐱 Generic & Lazy (The Personality) ---
         "I see you have a deadline. I, too, have a deadline... for my next nap. 😴",
@@ -15777,77 +15745,7 @@ function setupCatCompanion() {
         "Gati për mësim?",
     ];
 
-    const triggerCatInteraction = () => {
-        // --- Easter Egg Logic (1 in 100 chance) ---
-        const chance = 10000;
-        const randomNumber = Math.floor(Math.random() * chance);
-
-        if (randomNumber === 0) {
-            window.open('https://youtu.be/dQw4w9WgXcQ', '_blank');
-            return;
-        }
-
-        // 2. Get Unique Message
-        let randomIndex;
-        do {
-            randomIndex = Math.floor(Math.random() * messages.length);
-        } while (randomIndex === lastIndex && messages.length > 1);
-        lastIndex = randomIndex;
-
-        const text = messages[randomIndex];
-
-        // 3. Smart Duration Calculation
-        // Base time (3s) + 50ms per character. 
-        // Example: "Hello" = 3.2s. "Long sentence..." = 6-8s. Max cap 12s.
-        const readTime = Math.min(Math.max(3000, text.length * 60), 12000);
-
-        // 4. Clear ANY pending hide timers immediately
-        clearTimeout(bubbleTimeout);
-        clearTimeout(animationTimeout);
-
-        // 5. Update Bubble
-        if (bubble.classList.contains('visible')) {
-            // Instant swap if already open
-            bubble.textContent = text;
-            startHideTimer(readTime);
-        } else {
-            // Pop-in animation if closed
-            animationTimeout = setTimeout(() => {
-                bubble.textContent = text;
-                bubble.classList.add('visible');
-            }, 50);
-            startHideTimer(readTime);
-        }
-    };
-
-    const startHideTimer = (duration) => {
-        bubbleTimeout = setTimeout(() => {
-            bubble.classList.remove('visible');
-        }, duration);
-    };
-
-    // Click Handler
-    cat.addEventListener('click', (event) => {
-        event.stopPropagation();
-        triggerCatInteraction();
-    });
-
-    // Keyboard Handler
-    cat.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            event.stopPropagation();
-            triggerCatInteraction();
-        }
-    });
-
-    // Close on Outside Click
-    document.addEventListener('click', (event) => {
-        if (bubble.classList.contains('visible') && !cat.contains(event.target)) {
-            clearTimeout(bubbleTimeout); // Stop the timer so it doesn't fire later
-            bubble.classList.remove('visible');
-        }
-    });
+    window.CatCompanion?.configure({ messages });
 }
 
 // Direct visits wait for page load; the website loader may arrive after it.
