@@ -219,6 +219,12 @@ bredliplaku.github.io repository; change it there. Where it sits in Stando is se
 on `#cat-companion` in [index.html](index.html), and what it says in
 `setupCatCompanion()` in [js/scripts.js](js/scripts.js).
 
+Christmas (from 1 December to 5 January, every year: snow that settles on the
+panels and buttons, lights, and a Santa hat on the cat) comes from
+`https://bredliplaku.com/js/christmas.js`, shared like the cat. On your website it
+comes with the cat: only where `data-stando-cat` is set. Its script tag carries
+`data-stando-with-cat`, which [embed.js](embed.js) reads.
+
 Every visitor signs in with their own account and sees the courses they can
 access. App updates reach the page without another download.
 

@@ -5,7 +5,7 @@
     const entry = document.currentScript;
     if (!entry || window.STANDO_EMBEDDED) return;
     // The cat companion only on websites that ask for it; data-stando-cat="vector" or "pixel"
-    // picks its drawing (without a value, Stando's own: pixel).
+    // picks its drawing (without a value, Stando's own: pixel). Christmas comes with the cat.
     const showCat = entry.hasAttribute('data-stando-cat');
     const catStyle = entry.getAttribute('data-stando-cat');
     window.STANDO_EMBEDDED = true;
@@ -125,10 +125,13 @@
             throw new Error('Invalid application page');
         }
 
-        const scripts = [...page.querySelectorAll('script[src]')].map(source => {
-            source.setAttribute('src', new URL(source.getAttribute('src'), appBase).href);
-            return source;
-        });
+        // Christmas (marked data-stando-with-cat) only on websites that have the cat.
+        const scripts = [...page.querySelectorAll('script[src]')]
+            .filter(source => showCat || !source.hasAttribute('data-stando-with-cat'))
+            .map(source => {
+                source.setAttribute('src', new URL(source.getAttribute('src'), appBase).href);
+                return source;
+            });
         // The downloaded HTML already applies the initial theme. The application
         // scripts below handle startup; do not replay inline bootstrap scripts.
         page.querySelectorAll('script, base, #stando-startup-theme').forEach(node => node.remove());
