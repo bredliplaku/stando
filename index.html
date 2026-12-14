@@ -263,7 +263,7 @@
             </div>
         </div>
         <!-- updateAppHeader() shows the course on screen here: its code above its name. -->
-        <div class="app-header" data-christmas-lights="roof">
+        <div class="app-header" data-holiday-decor="roof">
             <div class="app-header-title">
                 <div class="app-header-text">
                     <p class="app-header-code" hidden></p>
@@ -282,7 +282,7 @@
 
         <!-- Signed out: a centred sign-in card stands in for the header banner. -->
         <div id="login-container" class="signin-screen">
-            <section class="signin-card" aria-labelledby="login-title" data-christmas-lights="roof">
+            <section class="signin-card" aria-labelledby="login-title" data-holiday-decor="roof">
                 <h2>Welcome to Stando</h2>
                 <h1 id="login-title"><span class="stando-initial">S</span>mart <span
                         class="stando-initial">T</span>ap <span class="stando-initial">A</span>ttendance <span
@@ -684,10 +684,11 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
     <script src="js/data-utils.js"></script>
     <script src="js/website.js"></script>
-    <!-- Optional: Stando starts without them, if bredliplaku.com cannot be reached. Christmas
-         (1 December to 5 January: snow that settles on the panels, lights, the cat's Santa hat)
-         comes, on websites that embed Stando, only with the cat (data-stando-cat). -->
-    <script src="https://bredliplaku.com/js/christmas.js" data-stando-optional data-stando-with-cat></script>
+    <!-- Optional: Stando starts without them, if bredliplaku.com cannot be reached. The
+         holidays (Christmas, 1 December to 5 January: snow that settles on the panels, lights,
+         the cat's Santa hat) come, on websites that embed Stando, only where they are asked
+         for (data-stando-holiday), as the cat is (data-stando-cat). -->
+    <script src="https://bredliplaku.com/js/holidays.js" data-stando-optional data-stando-holiday></script>
     <script src="https://bredliplaku.com/js/cat-companion.js" data-stando-optional></script>
     <script src="js/scripts.js"></script>
 

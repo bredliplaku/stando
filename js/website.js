@@ -40,7 +40,8 @@
     })();
   <\/script>
   <!-- To show the cat companion, add data-stando-cat to the script tag below
-       (data-stando-cat="vector" or "pixel" picks which cat). -->
+       (data-stando-cat="vector" or "pixel" picks which cat); for the holidays (Christmas:
+       snow and lights, 1 December to 5 January), add data-stando-holiday. -->
   <script defer src="${loaderUrl}" onerror="document.getElementById('stando-load-error').hidden = false"><\/script>
 </head>
 <body>

@@ -5,8 +5,11 @@
     const entry = document.currentScript;
     if (!entry || window.STANDO_EMBEDDED) return;
     // The cat companion only on websites that ask for it; data-stando-cat="vector" or "pixel"
-    // picks its drawing (without a value, Stando's own: pixel). Christmas comes with the cat.
+    // picks its drawing (without a value, Stando's own: pixel).
     const showCat = entry.hasAttribute('data-stando-cat');
+    // The holidays (bredliplaku.com/js/holidays.js: at Christmas, snow, lights and the cat's
+    // Santa hat), on their own, only on websites that ask for them: data-stando-holiday.
+    const showHoliday = entry.hasAttribute('data-stando-holiday');
     const catStyle = entry.getAttribute('data-stando-cat');
     window.STANDO_EMBEDDED = true;
     const appBase = new URL('./', entry.src);
@@ -125,9 +128,9 @@
             throw new Error('Invalid application page');
         }
 
-        // Christmas (marked data-stando-with-cat) only on websites that have the cat.
+        // The holidays (marked data-stando-holiday) only on websites that ask for them.
         const scripts = [...page.querySelectorAll('script[src]')]
-            .filter(source => showCat || !source.hasAttribute('data-stando-with-cat'))
+            .filter(source => showHoliday || !source.hasAttribute('data-stando-holiday'))
             .map(source => {
                 source.setAttribute('src', new URL(source.getAttribute('src'), appBase).href);
                 return source;
