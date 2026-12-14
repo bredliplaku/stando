@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         EIS Attendance Importer
 // @namespace    https://bredliplaku.com/
-// @version      3.1
+// @version      3.2
 // @description  Fills the EIS attendance form from Stando's "Add to EIS" (clipboard or file).
 // @author       Bredli Plaku
 // @match        https://eis.epoka.edu.al/courseattendance/*/newcl
@@ -567,10 +567,10 @@
 
             .eis-overlay { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center;
                 justify-content: center; padding: 16px; background: rgba(15, 23, 42, 0.55); }
-            .eis-panel { min-width: 260px; max-width: 460px; padding: 22px 24px; border-radius: 16px;
+            .eis-panel { min-width: 260px; max-width: 460px; padding: 22px 24px;
                 background: #fff; color: #263238; box-shadow: 0 12px 32px rgba(0,0,0,0.3); font-size: 14px; }
             .eis-panel textarea { width: 100%; height: 120px; margin: 10px 0; padding: 8px; box-sizing: border-box;
-                border: 1px solid #cfd8dc; border-radius: 8px; font: 12px monospace; }
+                border: 1px solid #cfd8dc; font: 12px monospace; }
             .eis-panel-actions { display: flex; justify-content: flex-end; gap: 8px; }
             .eis-loading { display: flex; align-items: center; gap: 14px; }
             .eis-spinner { width: 22px; height: 22px; flex: none; border: 3px solid #c5cae9;
@@ -579,17 +579,16 @@
 
             /* A file dragged over the page: where it goes. */
             .eis-drop { position: fixed; inset: 12px; z-index: 10002; display: flex; align-items: center;
-                justify-content: center; border: 2px dashed #3949ab; border-radius: 12px;
+                justify-content: center; border: 2px dashed #3949ab;
                 background: rgba(57, 73, 171, 0.10); pointer-events: none; }
-            .eis-drop span { padding: 12px 18px; border-radius: 8px; background: #fff; color: #283593;
+            .eis-drop span { padding: 12px 18px; background: #fff; color: #283593;
                 font-size: 15px; font-weight: 600; box-shadow: 0 4px 14px rgba(0,0,0,0.16); }
 
             /* Top left, beside EIS's sidebar and under its header (see placeToasts). */
             .eis-toasts { position: fixed; top: 16px; left: 16px; z-index: 10001; display: flex;
                 flex-direction: column; gap: 8px; width: min(360px, calc(100vw - 32px)); }
-            /* The coloured edge stays straight: only the corners away from it are rounded. */
             .eis-toast { display: flex; gap: 10px; align-items: flex-start; padding: 12px 12px 12px 14px;
-                border-left: 4px solid #3949ab; border-radius: 0 6px 6px 0;
+                border-left: 4px solid #3949ab;
                 background: #fff; color: #263238; box-shadow: 0 4px 14px rgba(0,0,0,0.16);
                 font-size: 13px; line-height: 1.45; user-select: none; -webkit-user-select: none; }
             .eis-toast-success { border-left-color: #2e7d32; }

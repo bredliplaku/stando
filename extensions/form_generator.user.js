@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         EIS Attendance Sheet Generator
 // @namespace    https://bredliplaku.com/
-// @version      3.3
+// @version      3.4
 // @description  Generates attendance sheet that perfectly matches the original template with customizable fields
 // @author       Bredli Plaku
 // @match        https://eis.epoka.edu.al/courseattendance/*/editcl
@@ -106,7 +106,7 @@
 
     GM_addStyle(`
         /* ---------- The window around the sheet ----------
-           Like EIS itself: white with rounded corners and no coloured edge,
+           Like EIS itself: white with square corners and no coloured edge,
            EIS's own buttons (btn) and fields (form-control), and chevrons on
            what folds. */
         html.asg-open,
@@ -134,7 +134,6 @@
             overflow: auto;
             overscroll-behavior: contain;
             box-sizing: border-box;
-            border-radius: 6px;
             background-color: #ffffff;
             box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
             color: #263238;
@@ -197,7 +196,6 @@
             margin: 0;
             padding: 0;
             border: 0;
-            border-radius: 4px;
             background: transparent;
             color: #78909c;
             font-size: 13px;
