@@ -1,0 +1,81 @@
+/* Only the demo's own parts: the bar, the people, the sample cards; and one institution's marks made general. */
+:root { --demo-bar: 44px; }
+#demo-bar { position: relative; z-index: 40; display: flex; align-items: center; gap: 10px; height: var(--demo-bar); padding: 0 12px; box-sizing: border-box; background: #1a237e; color: #fff; font: 600 14px/1 'Google Sans Flex', system-ui, sans-serif; }
+#demo-bar > b { padding: 5px 9px; border-radius: 7px; background: #ffa726; color: #2a1500; font-weight: 800; }
+#demo-bar .demo-note { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .85; font-weight: 500; }
+#demo-bar button { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 11px; border: 0; border-radius: 16px; background: rgba(255, 255, 255, .16); color: inherit; font: inherit; cursor: pointer; white-space: nowrap; }
+#demo-bar button:hover { background: rgba(255, 255, 255, .26); }
+#demo-bar .demo-who img { width: 24px; height: 24px; margin-left: -7px; border-radius: 50%; object-fit: cover; }
+#demo-bar .demo-again { padding: 0 10px; }
+@media (max-width: 620px) { #demo-bar .demo-again span { display: none; } }
+@media (max-width: 420px) { #demo-bar .demo-note { visibility: hidden; } }
+body.signed-out #main-container { min-height: calc(100vh - var(--demo-bar)); min-height: calc(100dvh - var(--demo-bar)); }
+#app-loading { top: var(--demo-bar) !important; }
+
+.demo-back { position: fixed; inset: 0; z-index: 30010; display: grid; place-items: center; padding: 16px; box-sizing: border-box; background: rgba(10, 14, 40, .55); overflow: auto; }
+.demo-sheet { position: relative; width: 100%; max-width: 440px; box-sizing: border-box; padding: 24px 22px 20px; border-radius: 24px; background: #fff; color: #1c1c28; font: 400 15px/1.45 'Google Sans Flex', system-ui, sans-serif; box-shadow: 0 24px 70px rgba(0, 0, 0, .35); }
+.demo-sheet h2 { margin: 0 34px 6px 0; font-size: 26px; line-height: 1.15; font-weight: 750; color: inherit; text-align: left; }
+.demo-sheet p { margin: 0 0 16px; color: #555b6e; }
+.demo-x { position: absolute; top: 18px; right: 16px; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: #eceef6; color: #333a55; cursor: pointer; }
+.demo-people { display: grid; gap: 8px; }
+.demo-people button { display: flex; align-items: center; gap: 13px; padding: 11px 13px; border: 2px solid transparent; border-radius: 16px; background: #eef0fa; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.demo-people button:hover { background: #e2e6f8; }
+.demo-people button.on { border-color: #3949ab; }
+.demo-people img { flex: none; width: 46px; height: 46px; border-radius: 50%; object-fit: cover; }
+.demo-people b { display: block; font-size: 16.5px; font-weight: 700; }
+.demo-people small { display: block; font-size: 13.5px; line-height: 1.35; color: #5a6078; }
+.demo-made { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 9px; margin-top: 18px; font-size: 14px; font-weight: 600; }
+.demo-made img { width: 25px; height: 18px; border-radius: 3px; }
+.demo-made img.bp { width: 27px; height: auto; margin-left: auto; border-radius: 0; }
+.demo-made a { color: #283593; }
+.demo-choice { display: flex; gap: 10px; }
+.demo-choice button { flex: 1; height: 44px; border: 0; border-radius: 22px; background: #eceef6; color: inherit; font: 650 15px 'Google Sans Flex', system-ui, sans-serif; cursor: pointer; }
+.demo-choice .demo-yes { background: #3949ab; color: #fff; }
+.dark-mode .demo-sheet { background: #1f2027; color: #eceef6; }
+.dark-mode .demo-sheet p, .dark-mode .demo-people small { color: #a9afc4; }
+.dark-mode .demo-people button, .dark-mode .demo-x, .dark-mode .demo-choice button:not(.demo-yes) { background: #2c2e39; color: inherit; }
+.dark-mode .demo-people button.on { border-color: #9fa8da; }
+.dark-mode .demo-made a { color: #9fa8da; }
+
+/* The sample cards, along the bottom while Stando waits for a card. */
+#demo-cards { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30000; padding: 6px 0 max(10px, env(safe-area-inset-bottom)); background: #1a237e; color: #fff; font: 600 14px/1.2 'Google Sans Flex', system-ui, sans-serif; box-shadow: 0 -6px 26px rgba(0, 0, 0, .3); }
+#demo-cards.closed { left: 50%; right: auto; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 0; border-radius: 20px; }
+#demo-cards.closed .demo-row { display: none; }
+#demo-cards.closed .demo-fold svg { transform: rotate(180deg); }
+.demo-fold { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 34px; padding: 0 16px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.demo-row { display: flex; gap: 10px; padding: 4px 14px 2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .4) transparent; }
+.demo-card { flex: none; display: flex; align-items: center; gap: 10px; width: 158px; height: 74px; padding: 0 11px; border: 0; border-radius: 11px; background: #fff1d0; color: #33260f; font: inherit; text-align: left; cursor: pointer; }
+.demo-card img, .demo-card i { flex: none; width: 40px; height: 48px; border-radius: 6px; background: #cfe3dd; object-fit: cover; }
+.demo-card i { display: grid; place-items: center; font: 750 24px/1 system-ui, sans-serif; }
+.demo-card b { display: block; font-size: 14.5px; line-height: 1.12; font-weight: 750; }
+.demo-card small { display: block; margin-top: 4px; font-size: 11.5px; font-weight: 550; opacity: .72; }
+.demo-card.unknown i, .demo-card.own i { background: #cdd1dc; }
+/* The app's own button states stay off the demo's buttons. */
+.demo-card.student, .demo-card.student:is(:hover, :focus, :active) { background: #fff1d0; color: #33260f; }
+.demo-card.staff, .demo-card.staff:is(:hover, :focus, :active) { background: #c5cae9; color: #1a237e; }
+.demo-card:is(.unknown, .own), .demo-card:is(.unknown, .own):is(:hover, :focus, :active) { background: #e6e8ee; color: #333a4d; }
+.demo-fold:is(:hover, :focus, :active) { background: none; color: inherit; box-shadow: none; transform: none; }
+.demo-card.tapped { animation: demo-tap .5s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes demo-tap { 35% { transform: translateY(-14px) scale(1.04); box-shadow: 0 14px 22px rgba(0, 0, 0, .35); } }
+@media (min-width: 900px) { .demo-row { justify-content: safe center; } }
+@media (prefers-reduced-motion: reduce) { .demo-card.tapped { animation: none; outline: 3px solid #ffa726; } }
+/* Room for them: under the lock screen, the dialogs and the page. */
+.demo-tray body { padding-bottom: 134px; }
+.demo-tray #scan-lock, .demo-tray .dialog-backdrop { padding-bottom: 134px; box-sizing: border-box; }
+
+.demo-say { position: fixed; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); z-index: 30020; display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 10px 16px 10px 10px; border-radius: 18px; background: #1a237e; color: #fff; font: 550 14.5px/1.35 'Google Sans Flex', system-ui, sans-serif; box-shadow: 0 10px 34px rgba(0, 0, 0, .3); transform: translateX(-50%); animation: demo-in .3s ease-out; transition: opacity .35s; }
+.demo-say b { flex: none; padding: 4px 8px; border-radius: 9px; background: #ffa726; color: #2a1500; font-weight: 800; font-size: 13px; }
+.demo-tray .demo-say { bottom: 146px; }
+.demo-say.out { opacity: 0; }
+@keyframes demo-in { from { opacity: 0; transform: translate(-50%, 10px); } }
+
+/* The card in Stando's own drawing: a neutral one instead of one university's. */
+.tap-card-body { fill: #fff1d0 !important; stroke: #d8b974; stroke-width: .8px; }
+.tap-card-skyline { display: none; }
+.tap-card-mark, .tap-card-text, .tap-card-site { fill: #33260f !important; }
+.tap-card-photo { fill: #cfe3dd !important; }
+/* One university's own rule about absences, above the request form. */
+.request-dialog .dialog-callout.is-note { display: none; }
+/* Signing in here means choosing a person, not an account elsewhere. */
+#login-btn svg { visibility: hidden; }
+@media print { #demo-bar, #demo-cards { display: none; } }

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Your system (Stando demo)</title>
+    <meta name="robots" content="noindex">
+    <!-- An institution's own attendance page, invented, for the end of "Add to your system":
+         what Stando handed over fills itself in here, as a script does on a real one. -->
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: #eef1f6; color: #1f2937; font: 16px/1.4 system-ui, 'Segoe UI', Roboto, Arial, sans-serif; }
+        .demo { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 5px 14px; background: #1a237e; color: #fff; font-size: 14px; font-weight: 600; }
+        .demo b { padding: 4px 9px; border-radius: 7px; background: #ffa726; color: #2a1500; } .demo a { margin-left: auto; padding: 7px 13px; border-radius: 16px; background: rgba(255, 255, 255, .17); color: #fff; text-decoration: none; white-space: nowrap; }
+        header { display: flex; align-items: center; gap: 12px; padding: 13px 18px; background: #1f3b73; color: #fff; } header svg { width: 32px; flex: none; } header strong { display: block; font-size: 19px; line-height: 1.2; } header small { opacity: .8; }
+        main { flex: 1; width: 100%; max-width: 760px; margin: 0 auto; padding: 18px 14px 30px; }
+        h1 { margin: 0 0 13px; font-size: 22px; color: #1f3b73; } h1 span { font-weight: 500; color: #6b7280; }
+        .box { margin-bottom: 14px; background: #fff; border: 1px solid #d8deea; border-radius: 8px; overflow: hidden; }
+        .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; padding: 15px; } .fields label { font-size: 13.5px; font-weight: 600; color: #5b6474; }
+        .fields output { display: flex; align-items: center; min-height: 40px; margin-top: 4px; padding: 4px 11px; border: 1.5px solid #c3ccdc; border-radius: 6px; color: #1f2937; font-size: 16px; transition: background .5s, border-color .5s; } .fields .set { background: #e7edfb; border-color: #7f97cc; }
+        table { width: 100%; border-collapse: collapse; } th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid #e6eaf2; } th { font-size: 13.5px; color: #5b6474; } tr:last-child td { border-bottom: 0; } td { font-weight: 550; } th.h, td.h { width: 58px; padding-left: 6px; padding-right: 6px; text-align: center; }
+        .tick { display: inline-block; position: relative; width: 26px; height: 26px; border: 2.500px solid #b6c0d2; border-radius: 7px; vertical-align: middle; transition: background .2s, border-color .2s; } .tick.on { background: #2e7d32; border-color: #2e7d32; } .tick.on::after { content: ''; position: absolute; left: 7px; top: 2px; width: 6px; height: 12px; border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(42deg); }
+        tr.away td { color: #9aa1af; font-weight: 450; }
+        .done { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .done p { margin: 0; color: #2e7d32; font-weight: 650; } button { height: 44px; padding: 0 26px; border: 0; border-radius: 7px; background: #1f3b73; color: #fff; font: 650 16px system-ui, sans-serif; cursor: pointer; } button.saved { background: #2e7d32; }
+        .empty { padding: 26px 18px; color: #5b6474; }
+    </style>
+</head>
+
+<body>
+    <div class="demo"><b>Demo</b><span>An invented school system</span><a href="./">Back to Stando</a></div>
+    <header><svg viewBox="0 0 34 40" aria-hidden="true"><path d="M0 0h34v19c0 11-8 17-17 21C8 36 0 30 0 19z" fill="#fff"/><path d="M8 12.500c4-1.500 7-1 9 1 2-2 5-2.500 9-1v12c-4-1.300-7-.8-9 1-2-1.800-5-2.300-9-1z" fill="#1f3b73"/></svg><div><strong>Your Institution</strong><small>Student records</small></div></header>
+    <main></main>
+    <script>
+        (() => {
+            const main = document.querySelector('main'), P = 'stando-demo:';
+            let data = null, sample = null;
+            try { data = JSON.parse(localStorage.getItem(P + 'handover')); sample = JSON.parse(localStorage.getItem(P + 'data')); } catch { /* Nothing handed over. */ }
+            if (!data) { main.innerHTML = '<div class="box empty">Nothing has been handed over yet. In Stando, open a day and choose <b>Add to your system</b>.</div>'; return; }
+            const p = data.parameters, el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+            const h1 = el('h1', String(p.course).replace(/_/g, ' ')); h1.append(' ', el('span', '/ Attendance'));
+            const fields = el('div', null, 'box fields'), outs = [];
+            const [y, m, d] = String(p.date).split('-');
+            [['Week', p.week], ['Date', `${d}-${m}-${y}`], ['Group', String(p.section || p.category || '')], ['Hours', p.hours], ['Topic', p.topic || '']].forEach(([label, value]) => { const l = el('label', label), o = el('output'); l.append(o); fields.append(l); outs.push([o, value]); });
+            const hours = Math.min(Math.max(Number(p.hours) || 2, 1), 4), box = el('div', null, 'box'), table = el('table'), head = el('tr');
+            head.append(el('th', 'Student'), ...Array.from({ length: hours }, (_, i) => el('th', i + 1, 'h'))); table.append(head);
+            // The class list of this group: everyone ever recorded in it.
+            const group = new Set((sample?.attendance_logs || []).filter(l => l.course_name === p.course && (!p.section || l.session === p.section)).map(l => l.uid));
+            const names = [...new Set([...(sample?.students || []).filter(s => (s.uids || []).some(u => group.has(u))).map(s => s.name), ...Object.keys(data.attendance)])].sort((a, b) => a.localeCompare(b));
+            const rows = names.map(name => { const tr = el('tr'); tr.append(el('td', name)); const ticks = Array.from({ length: hours }, () => { const td = el('td', null, 'h'), t = el('span', null, 'tick'); td.append(t); tr.append(td); return t; }); table.append(tr); return [tr, ticks, data.attendance[name] || 0]; });
+            box.append(table);
+            const foot = el('div', null, 'done'), note = el('p', 'Filling in…'), save = el('button', 'Save'); foot.append(note, save);
+            main.append(h1, fields, box, foot);
+            // Filled in one after the other, so that it can be followed.
+            let t = 350; const later = (fn, step) => { setTimeout(fn, t); t += step; };
+            outs.forEach(([o, v]) => later(() => { o.textContent = v; o.classList.add('set'); }, 130));
+            rows.forEach(([tr, ticks, n]) => later(() => { ticks.forEach((k, i) => k.classList.toggle('on', i < n)); tr.classList.toggle('away', !n); }, 70));
+            later(() => { note.textContent = `Filled in from Stando: ${rows.filter(r => r[2]).length} of ${rows.length} present`; }, 0);
+            document.querySelector('.demo a').onclick = e => { if (window.opener) { e.preventDefault(); window.close(); } };
+            save.onclick = () => { save.textContent = 'Saved'; save.classList.add('saved'); };
+        })();
+    </script>
+</body>
+
+</html>

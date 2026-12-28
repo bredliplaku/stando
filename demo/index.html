@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+    <title>Stando demo</title>
+    <meta name="description" content="Try Stando, smart tap attendance for schools and universities, with sample data.">
+    <meta property="og:title" content="Stando demo">
+    <meta property="og:description" content="Smart tap attendance for schools and universities. Try everything with sample data.">
+    <meta property="og:type" content="website">
+    <meta name="theme-color" content="#f4f4f4" />
+    <!-- The browser itself refuses any connection to a database from this page. -->
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: https://bredliplaku.com https://*.fontawesome.com">
+    <link rel="icon" type="image/svg+xml" href="../favicon/favicon.svg">
+    <link rel="apple-touch-icon" sizes="180x180" href="../favicon/apple-touch-icon.png">
+    <style id="stando-startup-theme">
+        html { color-scheme: light; background: #f4f4f4; color: #333; }
+        html.dark-mode { color-scheme: dark; background: #000; color: #e0e0e0; }
+        @media (prefers-color-scheme: dark) { html:not([data-stando-theme="light"]) { color-scheme: dark; background: #000; color: #e0e0e0; } }
+        body { margin: 0; background: inherit; }
+        #demo-error { max-width: 32rem; margin: 15vh auto; padding: 24px; font: 16px/1.5 system-ui; }
+    </style>
+    <!-- The sample database first, then the app's own live files on top of it. -->
+    <script src="backend.js"></script>
+    <script src="demo.js"></script>
+</head>
+
+<body>
+    <noscript>Please enable JavaScript to try Stando.</noscript>
+</body>
+
+</html>
