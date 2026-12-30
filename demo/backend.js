@@ -60,9 +60,7 @@
     const LECTURER = 'Bredli Plaku', ADMIN = 'Kejsi Zefi', STUDENT = 'Eriselda Plaku', ASSISTANT = 'Braian Peza';
     const PEOPLE = {
         lecturer: { name: LECTURER, email: at(LECTURER), role: 'Lecturer', label: 'Lecturer', does: 'Scan cards, correct records, approve requests, export to Excel' },
-        student: { name: STUDENT, email: at(STUDENT), role: '', label: 'Student', does: 'See your attendance, register a card, ask for an excused absence' },
-        assistant: { name: ASSISTANT, email: at(ASSISTANT), role: 'Assistant', label: 'Teaching assistant', does: 'Scan and add records in one course' },
-        admin: { name: ADMIN, email: at(ADMIN), role: 'Global', label: 'Administrator', does: 'Everything: students, cards, staff, courses and programmes' }
+        student: { name: STUDENT, email: at(STUDENT), role: '', label: 'Student', does: 'See your attendance, register a card, ask for an excused absence' }
     };
 
     // --- Cards: a UID as a reader gives it, and the Card ID Stando works out from it ---
@@ -446,8 +444,7 @@
         // The cards to try: the one that unlocks first, then the students', then one nobody has registered.
         cards() {
             open();
-            const p = me(), own = p?.role === 'Global' ? ADMIN : p?.role === 'Assistant' ? ASSISTANT : LECTURER;
-            const staff = db.staff.find(s => s.name === own && s.uid);
+            const staff = db.staff.find(s => s.name === LECTURER && s.uid);
             return [
                 ...(staff ? [{ name: staff.name, uid: staff.uid, kind: 'staff' }] : []),
                 ...db.students.filter(s => s.hardware_uids?.length && !cardOwner(s.hardware_uids)).map(s => ({ name: s.name, uid: s.hardware_uids[0], kind: 'student' })),
@@ -462,9 +459,11 @@
 
     open();
     if (!api.getItem('attendance_device_id')) api.setItem('attendance_device_id', DEVICE);
+    // A visitor who was an administrator or a teaching assistant, when the demo had them, chooses again.
+    if (['Global', 'Assistant'].includes(me()?.role)) api.removeItem(TOKEN);
     const asked = new URLSearchParams(location.search).get('as');
-    if (asked && PEOPLE[asked]) {
-        if (me()?.email !== PEOPLE[asked].email) signIn(PEOPLE[asked].email);
+    if (asked) {
+        if (PEOPLE[asked] && me()?.email !== PEOPLE[asked].email) signIn(PEOPLE[asked].email);
         history.replaceState(null, '', location.pathname + location.hash);
     }
 })();

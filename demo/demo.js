@@ -51,9 +51,10 @@
         document.title = 'Stando demo';
         bar();
 
-        // The app's own scripts, in its order. The database's library and Google's sign-in stay out.
+        // The app's own scripts, in its order. The database's library, Google's sign-in, the cat
+        // and the holidays stay out.
         for (const { src } of scripts) {
-            if (!src || /supabase|accounts\.google|cat-companion/.test(src)) continue;
+            if (!src || /supabase|accounts\.google|cat-companion|holidays/.test(src)) continue;
             try {
                 if (/^https?:/.test(src)) await loadFrom(src);
                 else run(general(await fetchText(src), src), new URL(src, app).href);
@@ -71,7 +72,7 @@
     const make = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const icon = { down: '<svg viewBox="0 0 12 8" width="11" aria-hidden="true"><path d="M1.500 1.500 6 6l4.500-4.500" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>', again: '<svg viewBox="0 0 20 20" width="17" aria-hidden="true"><path d="M4 10a6 6 0 1 0 2-4.500M6 2v4h4" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>', close: '<svg viewBox="0 0 14 14" width="14" aria-hidden="true"><path d="m2 2 10 10M12 2 2 12" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg>' };
-    const roleOf = p => Object.values(demo.PEOPLE).find(x => x.email === p?.email)?.label || (p ? { Global: 'Administrator', Lecturer: 'Lecturer', Assistant: 'Teaching assistant' }[p.role] || 'Student' : '');
+    const roleOf = p => Object.values(demo.PEOPLE).find(x => x.email === p?.email)?.label || (p?.role === 'Lecturer' ? 'Lecturer' : 'Student');
     function bar() {
         const el = make(`<div id="demo-bar" role="region" aria-label="Demo"><b>Demo</b><span class="demo-note">Sample data, nothing is real</span><button type="button" class="demo-who"></button><button type="button" class="demo-again" title="Start again with fresh sample data">${icon.again}<span>Start again</span></button></div>`);
         document.body.prepend(el);
@@ -113,8 +114,7 @@
             <button type="button" class="demo-x" data-shut aria-label="Close">${icon.close}</button>
             <h2>Try Stando</h2>
             <p>Smart tap attendance for schools and universities. The people and records are invented, so change anything you like. It all stays in this browser.</p>
-            <div class="demo-people">${Object.entries(demo.PEOPLE).map(([k, p]) => `<button type="button" data-as="${k}" class="${p.email === mine ? 'on' : ''}"><img src="${demo.face(p.name)}" alt=""><span><b>${p.label}</b><small>${p.does}</small></span></button>`).join('')}</div>
-            <div class="demo-made"><img src="${new URL('flag-albania.svg', here)}" alt=""><span>Made in Albania</span><img class="bp" src="${new URL('bp.png', here)}" alt="BP"><a href="mailto:bredliplaku@gmail.com?subject=Stando">bredliplaku@gmail.com</a></div>`, 'Try Stando');
+            <div class="demo-people">${Object.entries(demo.PEOPLE).map(([k, p]) => `<button type="button" data-as="${k}" class="${p.email === mine ? 'on' : ''}"><img src="${demo.face(p.name)}" alt=""><span><b>${p.label}</b><small>${p.does}</small></span></button>`).join('')}</div>`, 'Try Stando');
         document.querySelectorAll('.demo-people button').forEach(b => { b.onclick = () => { demo.signIn(demo.PEOPLE[b.dataset.as].email); leave(); }; });
     }
     function ask(title, text, yes, then) {
@@ -123,28 +123,126 @@
     }
 
     // --- The sample cards, while something in Stando waits for one ---
-    let closed = false;
+    // A pile for each kind, saying what it does here: the students' (the top card is used, then
+    // the next student's comes up), one nobody has registered, and the lecturer's own. A card is
+    // dragged onto the phone and dropped, or tapped, and goes there by itself.
+    let closed = false, turn = 0, real = false, drag = null, dragged = false, late = false;
+    function piles() {
+        const p = demo.me(), cards = demo.cards(), kind = k => cards.filter(c => c.kind === k), students = kind('student');
+        const fresh = { key: 'unknown', cards: kind('unknown'), does: 'Not registered' };
+        // A student scans here only to register a new card.
+        if (p && p.role !== 'Lecturer') return [{ ...fresh, does: 'Yours to register' }];
+        return [
+            { key: 'student', cards: students.map((_, i) => students[(turn + i) % students.length]).slice(0, 3), does: p ? 'Marks present' : 'Says hello' },
+            fresh,
+            { key: 'staff', cards: kind('staff'), does: !p ? 'Signs in' : document.getElementById('scan-lock') ? 'Unlocks' : 'Locks' }
+        ].filter(pile => pile.cards.length);
+    }
+    const TYPE = { student: 'Student ID', staff: 'Staff ID', unknown: 'No name' };
+    const cardHtml = c => `<span class="demo-card ${c.kind}">${c.kind === 'unknown' ? '<i>?</i>' : `<img src="${demo.face(c.name)}" alt="">`}<span><b>${esc(c.name)}</b><small>${TYPE[c.kind]}</small></span></span>`;
+    // Where a card is held: the phone Stando draws while it waits, or the middle of the screen while it shows a name.
+    function reader() {
+        const seen = e => e.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) ?? true;
+        const phone = [...document.querySelectorAll('.card-tap .tap-phone')].filter(seen).map(e => e.getBoundingClientRect()).find(r => r.width && r.top < innerHeight && r.bottom > 0);
+        if (phone) return phone;
+        const top = document.getElementById('demo-cards')?.getBoundingClientRect().top ?? innerHeight, h = Math.min(190, top * .4), w = h * .58;
+        return new DOMRect((innerWidth - w) / 2, (top - h) / 2, w, h);
+    }
+    const layer = el => { (document.fullscreenElement || document.body).append(el); return el; };
+    const place = (el, r, by = 0) => Object.assign(el.style, { left: `${r.left - by}px`, top: `${r.top - by}px`, width: `${r.width + 2 * by}px`, height: `${r.height + 2 * by}px` });
+    // The card itself, taken off its pile.
+    function lift(card) {
+        const ghost = card.cloneNode(true);
+        ghost.classList.add('demo-held');
+        place(ghost, card.getBoundingClientRect());
+        card.classList.add('lifted');
+        return layer(ghost);
+    }
+    // It goes to the phone and is read as it lands; its pile has already moved on.
+    function use(pile, ghost) {
+        const { uid, key } = pile.dataset, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!still) {
+            ghost ||= lift(pile.querySelector('.demo-card:last-child'));
+            const to = reader(), x = to.left + to.width / 2 - parseFloat(ghost.style.left) - parseFloat(ghost.style.width) / 2, y = to.top + to.height / 2 - parseFloat(ghost.style.top) - parseFloat(ghost.style.height) / 2;
+            ghost.animate([{ transform: ghost.style.transform || 'none' }, { transform: `translate(${x}px, ${y}px) rotate(-10deg)`, opacity: 1, offset: .6 }, { transform: `translate(${x}px, ${y}px) rotate(-10deg) scale(.86)`, opacity: 0 }], { duration: 560, easing: 'cubic-bezier(.3, .6, .35, 1)', fill: 'forwards' });
+            setTimeout(() => ghost.remove(), 580);
+        } else ghost?.remove();
+        setTimeout(() => demo.tap(uid), still ? 0 : 330);
+        if (key === 'student') turn++;
+        tray();
+    }
+    function grab(pile, down) {
+        dragged = false;
+        if (down.button || drag) return;
+        const panel = document.getElementById('demo-cards'), hint = panel.querySelector('.demo-head > span'), card = pile.querySelector('.demo-card:last-child'), spot = make('<div class="demo-spot"></div>');
+        let ghost = null;
+        drag = pile;
+        pile.setPointerCapture(down.pointerId);
+        const over = e => e.clientY < panel.getBoundingClientRect().top;
+        const move = e => {
+            const x = e.clientX - down.clientX, y = e.clientY - down.clientY;
+            if (!ghost) {
+                if (Math.hypot(x, y) < 7) return;
+                dragged = true;
+                ghost = lift(card);
+                place(spot, reader(), 9);
+                layer(spot);
+                hint.textContent = 'Drop it on the phone';
+            }
+            ghost.style.transform = `translate(${x}px, ${y}px) rotate(-5deg) scale(1.05)`;
+            spot.classList.toggle('on', over(e));
+        };
+        const end = e => {
+            ['pointermove', 'pointerup', 'pointercancel'].forEach(type => pile.removeEventListener(type, type === 'pointermove' ? move : end));
+            drag = null;
+            spot.remove();
+            if (!ghost) { if (late) setTimeout(tray, 60); return; } // A tap: the click follows.
+            if (e.type === 'pointerup' && over(e) && demo.reading()) { use(pile, ghost); return; }
+            // Let go over the pile: it goes back.
+            ghost.animate([{ transform: ghost.style.transform }, { transform: 'none' }], { duration: 180, easing: 'ease-out', fill: 'forwards' });
+            setTimeout(() => { ghost.remove(); tray(); }, 180);
+        };
+        pile.addEventListener('pointermove', move);
+        pile.addEventListener('pointerup', end);
+        pile.addEventListener('pointercancel', end);
+    }
     function tray() {
+        if (drag) { late = true; return; } // Drawn again once the card is let go.
+        late = false;
         let el = document.getElementById('demo-cards');
         const on = demo.reading();
         document.documentElement.classList.toggle('demo-tray', on && !closed);
         if (!on) { el?.remove(); return; }
         if (!el) {
-            el = make('<div id="demo-cards"></div>');
+            el = make('<div id="demo-cards" role="region" aria-label="Sample cards"></div>');
             document.body.append(el);
         }
+        const focused = el.contains(document.activeElement) ? document.activeElement.dataset.key : null, list = piles();
         el.classList.toggle('closed', closed);
-        const cards = demo.cards(), staff = cards.filter(c => c.kind === 'staff');
-        const card = c => `<button type="button" class="demo-card ${c.kind}" data-uid="${c.uid}">${c.kind === 'unknown' ? '<i>?</i>' : `<img src="${demo.face(c.name)}" alt="">`}<span><b>${esc(c.name)}</b><small>${c.kind === 'staff' ? 'Staff ID' : c.kind === 'unknown' ? 'Not registered' : 'Student ID'}</small></span></button>`;
-        el.innerHTML = `<button type="button" class="demo-fold" aria-expanded="${!closed}"><span>${closed ? 'Sample cards' : 'Tap a sample card, as if on the reader'}</span>${icon.down}</button>
-            <div class="demo-row">${[...staff, ...cards.filter(c => c.kind !== 'staff')].map(card).join('')}${demo.hasNative ? '<button type="button" class="demo-card own"><i>+</i><span><b>Your own card</b><small>Use this phone\'s NFC</small></span></button>' : ''}</div>`;
+        el.innerHTML = `<div class="demo-head"><b>Demo</b><span>${closed ? 'Sample cards' : list.length > 1 ? 'Drag or tap a card' : 'Drag or tap your card'}</span>${demo.hasNative && !real && !closed ? '<button type="button" class="demo-real" data-key="real" title="Use a real card, with this phone\'s NFC">Real card</button>' : ''}<button type="button" class="demo-fold" data-key="fold" aria-expanded="${!closed}" aria-label="${closed ? 'Show' : 'Hide'} the sample cards">${icon.down}</button></div>
+            ${closed ? '' : `<div class="demo-piles">${list.map(({ key, cards, does }) => `<button type="button" class="demo-pile" data-key="${key}" data-uid="${cards[0].uid}" aria-label="${esc(cards[0].name)}, ${TYPE[key]}: ${does}"><span class="demo-stack">${cards.map(cardHtml).reverse().join('')}</span><small>${does}</small></button>`).join('')}</div>`}`;
         el.querySelectorAll('img').forEach(i => i.addEventListener('error', () => i.replaceWith(make('<i>?</i>')), { once: true }));
         el.querySelector('.demo-fold').onclick = () => { closed = !closed; tray(); };
-        el.querySelectorAll('.demo-card[data-uid]').forEach(b => { b.onclick = () => { b.classList.remove('tapped'); void b.offsetWidth; b.classList.add('tapped'); demo.tap(b.dataset.uid); }; });
-        const own = el.querySelector('.own');
-        if (own) own.onclick = () => demo.usePhoneReader().then(() => demo.say('Hold any NFC card to the back of your phone.')).catch(() => demo.say('This phone did not allow NFC.'));
+        // Closed, the whole pill opens it.
+        el.onclick = e => { if (closed && !e.target.closest('button')) { closed = false; tray(); } };
+        el.ondragstart = e => e.preventDefault();
+        el.querySelectorAll('.demo-pile').forEach(b => {
+            b.onpointerdown = e => grab(b, e);
+            b.onclick = e => { if (!dragged || !e.detail) use(b); };
+        });
+        const own = el.querySelector('.demo-real');
+        if (own) own.onclick = () => demo.usePhoneReader().then(() => { real = true; tray(); demo.say('Hold any NFC card to the back of your phone.'); }).catch(() => demo.say('This phone did not allow NFC.'));
+        if (focused) el.querySelector(`[data-key="${focused}"]`)?.focus({ preventScroll: true });
     }
     window.addEventListener('demo:reader', () => setTimeout(tray, 0));
+    // Locking and unlocking change what the staff card does. The lock screen also disables the
+    // rest of the page, but the sample cards stand for real ones, so they keep working over it.
+    let locked = false;
+    new MutationObserver(() => {
+        const now = !!document.getElementById('scan-lock'), panel = document.getElementById('demo-cards');
+        if (panel?.inert) { panel.inert = false; delete panel.dataset.scanLockInert; }
+        if (now !== locked) { locked = now; tray(); }
+    }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['inert'] });
     window.addEventListener('demo:choose', welcome);
     window.addEventListener('demo:say', e => {
         document.querySelector('.demo-say')?.remove();
