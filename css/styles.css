@@ -544,28 +544,6 @@
             visibility: visible;
         }
 
-        @keyframes floatOnWater {
-            0% {
-                transform: translateY(0);
-            }
-
-            50% {
-                transform: translateY(-8px);
-            }
-
-            /* Moves up slightly */
-            100% {
-                transform: translateY(0);
-            }
-
-            /* Comes back down */
-        }
-
-        .floating-logo {
-            /* 4s = speed (slow), ease-in-out = smooth turning points */
-            animation: floatOnWater 4s ease-in-out infinite;
-        }
-
         .collapsible-module .module-content {
             padding: 15px;
         }
@@ -9173,21 +9151,13 @@ html:not([data-stando-nfc]) .sk-nfc {
     background: var(--sk-accent);
 }
 
-/* As tall as the real footer (logo, page links, copyright), so the card centres alike. */
+/* As tall as the real footer (page links, copyright), so the card centres alike. */
 .sk-footer {
     --sk-delay: 0.48s;
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 22px 0 33px;
-}
-
-.sk-logo {
-    width: 50px;
-    height: 36px;
-    margin-bottom: 85px;
-    border-radius: 10px;
-    background: var(--sk-bone-page);
+    padding: 69px 0 33px;
 }
 
 .sk-copyright {
