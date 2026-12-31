@@ -5,7 +5,8 @@
     'use strict';
     const APP_URL = 'https://bredliplaku.com/stando/';
 
-    function loaderHtml() {
+    // lecturerId: the staff id of whoever downloads it, so that the page follows their Settings.
+    function loaderHtml(lecturerId) {
         const loaderUrl = new URL('embed.js', APP_URL).href
             .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
         return `<!doctype html>
@@ -40,9 +41,12 @@
     })();
   <\/script>
   <!-- To show the cat companion, add data-stando-cat to the script tag below
-       (data-stando-cat="vector" or "pixel" picks which cat); for the holidays (Christmas:
-       snow and lights, 1 December to 5 January), add data-stando-holiday. -->
-  <script defer src="${loaderUrl}" onerror="document.getElementById('stando-load-error').hidden = false"><\/script>
+       (data-stando-cat="vector" or "pixel" picks which cat). ${lecturerId
+        ? `data-stando-lecturer says whose
+       website this is: Holiday decorations in their Stando settings turns them on or off here.`
+        : `For the holiday
+       decorations, add data-stando-holiday.`} -->
+  <script defer src="${loaderUrl}"${lecturerId ? ` data-stando-lecturer="${lecturerId}"` : ''} onerror="document.getElementById('stando-load-error').hidden = false"><\/script>
 </head>
 <body>
   <main id="stando-load-error" hidden role="alert">
@@ -56,8 +60,8 @@
 `;
     }
 
-    function download() {
-        const url = URL.createObjectURL(new Blob([loaderHtml()], { type: 'text/html;charset=utf-8' }));
+    function download(lecturerId) {
+        const url = URL.createObjectURL(new Blob([loaderHtml(lecturerId)], { type: 'text/html;charset=utf-8' }));
         const link = document.createElement('a');
         link.href = url;
         link.download = 'index.html';
@@ -68,8 +72,8 @@
     }
 
     // Lecturers need the administrator to approve their website; global
-    // administrators approve websites themselves.
-    function addDownloadControl(container, { forGlobalAdmin = false } = {}) {
+    // administrators approve websites themselves. lecturerId() is asked at the click.
+    function addDownloadControl(container, { forGlobalAdmin = false, lecturerId = () => null } = {}) {
         if (!container || container.querySelector('.website-download')) return;
         const section = document.createElement('div');
         section.className = 'website-download';
@@ -83,7 +87,7 @@
         section.querySelector('button').addEventListener('click', () => {
             const error = section.querySelector('.website-download-error');
             error.hidden = true;
-            try { download(); }
+            try { download(lecturerId()); }
             catch (cause) {
                 console.error('Website download failed:', cause);
                 error.textContent = 'Could not download. Reload and try again.';

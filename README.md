@@ -219,14 +219,25 @@ bredliplaku.github.io repository; change it there. Where it sits in Stando is se
 on `#cat-companion` in [index.html](index.html), and what it says in
 `setupCatCompanion()` in [js/scripts.js](js/scripts.js).
 
-The holidays come from `https://bredliplaku.com/js/holidays.js`, shared like the
-cat. There is Christmas so far: from 1 December to 5 January, every year, snow that
-settles on the panels and buttons, lights, and a Santa hat on the cat. On your
-website they are a toggle of their own: add `data-stando-holiday` to the embed's
-script tag to have them, with or without the cat. [embed.js](embed.js) leaves out
-the scripts of [index.html](index.html) marked `data-stando-holiday` elsewhere.
-Lights stand on elements marked `data-holiday-decor` (the sign-in card, the
+The holiday decorations come from `https://bredliplaku.com/js/holidays.js`, shared
+like the cat. That file has every holiday and its days; one added there reaches Stando
+by itself. Lights stand on elements marked `data-holiday-decor` (the sign-in card, the
 header).
+
+They are on unless a lecturer turns off **Holiday decorations**, beside **Stando on
+your website** in **Settings → My Courses** (administrators: **Courses**). One checkbox
+covers every holiday. The website being visited decides, not the course:
+
+- On a lecturer's website, their choice counts for every visitor. A course two
+  lecturers share has the decorations on one's website and not on the other's.
+- On `https://bredliplaku.com/stando/`, which is nobody's, a lecturer's choice counts
+  for themselves. Everyone else has them.
+
+A downloaded `index.html` says whose website it is (`data-stando-lecturer`, the staff
+id of whoever downloaded it), so each lecturer downloads their own. A file from before
+that has no such name and counts as nobody's: it has the decorations only with
+`data-stando-holiday` on the script tag. To make it follow the setting, download it
+again or add `data-stando-lecturer`.
 
 Every visitor signs in with their own account and sees the courses they can
 access. App updates reach the page without another download.
@@ -286,7 +297,8 @@ see the same tabs: Courses (a lecturer's own, as **My Courses**), Programmes,
 Staff and Trusted Devices. A course opens in cards, as in Syllabase: Course and
 Dates beside Sections and People on a computer, Appearance under them, and one
 column on a phone. Lecturers change only its programmes, sections and archiving;
-everything else, and the Programmes and Staff tabs, is theirs to read. Lecturers still register and manage their own trusted devices.
+everything else, and the Programmes and Staff tabs, is theirs to read. Lecturers still register and manage their own trusted devices. They also turn the
+[holiday decorations](#use-stando-on-another-website) on or off for their website.
 An editor opened from Settings opens above it, and saving refreshes the list
 under it.
 
@@ -309,6 +321,13 @@ Their staff card signs them in only on a trusted device, so a card someone else
 picks up opens nothing. They trust their own phone in their profile (**Card
 sign-in**), where they also rename or remove it and turn on **Biometric**; they
 see only their own devices.
+
+### Staff without access
+
+The role **Staff** (**Settings → Staff**) only keeps someone's card on file, so a scan
+shows their name. They have no access: their card does not sign in, and a course's
+**People** does not offer them. A lecturer changed to Staff loses their courses at once,
+but stays listed on them until removed there.
 
 ### Course icon and colours
 

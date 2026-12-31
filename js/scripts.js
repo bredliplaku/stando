@@ -311,16 +311,15 @@ function showStaffEditorDialog(staffData = null) {
                 <label class="dialog-label-fixed" for="staff-name">Name</label>
                 <input type="text" id="staff-name" class="form-control" placeholder="${escapeHtml(namePlaceholder)}" value="${escapeHtml(nameVal)}" autocomplete="off">
             </div>
-            <p class="form-hint">Leave empty to use the name from their Google account. Enter a name to add a title or change it.</p>
 
             <div class="form-group">
                 <label class="dialog-label-fixed" for="staff-photo">Photo</label>
                 <div class="staff-photo-field">
                     <span id="staff-photo-preview" class="user-avatar staff-photo-preview" aria-hidden="true"></span>
-                    <input type="url" id="staff-photo" class="form-control" inputmode="url" maxlength="1000" placeholder="https://… (from their Google account)" value="${escapeHtml(photoVal)}" autocomplete="off">
+                    <input type="url" id="staff-photo" class="form-control" inputmode="url" maxlength="1000" placeholder="From their Google account" value="${escapeHtml(photoVal)}" autocomplete="off">
                 </div>
             </div>
-            <p class="form-hint" id="staff-photo-hint">Leave empty to use the photo from their Google account, or paste the address of a photo.</p>
+            <p class="form-hint" id="staff-photo-hint" hidden></p>
 
             <div class="form-group">
                 <label class="dialog-label-fixed" for="staff-email">Email <span class="required">*</span></label>
@@ -330,12 +329,10 @@ function showStaffEditorDialog(staffData = null) {
             <div class="form-group">
                 <label class="dialog-label-fixed" for="staff-role">Role</label>
                 <select id="staff-role" class="form-control">
-                    <option value="Global" ${roleVal === 'Global' ? 'selected' : ''}>Administrator</option>
-                    <option value="Lecturer" ${roleVal === 'Lecturer' ? 'selected' : ''}>Lecturer</option>
-                    <option value="Assistant" ${roleVal === 'Assistant' ? 'selected' : ''}>Teaching Assistant</option>
+                    ${Object.entries(STAFF_ROLES).map(([value, { label }]) => `<option value="${value}"${value === roleVal ? ' selected' : ''}>${label}</option>`).join('')}
                 </select>
             </div>
-            <p class="form-hint"><strong>Lecturer:</strong> signs in with their card on trusted devices only and manages their courses. <strong>Teaching Assistant:</strong> a student who scans and adds records in the courses assigned to them in a course's settings; everywhere else they are a student. Their card signs them in only on a device they trusted in their profile.</p>
+            <p class="form-hint" id="staff-role-hint">${STAFF_ROLES[roleVal].hint}</p>
 
             ${cardFieldsHtml('staff-card', splitCardValue(uidVal))}
 
@@ -360,26 +357,29 @@ function showStaffEditorDialog(staffData = null) {
     const photoInput = dialog.querySelector('#staff-photo');
     const photoPreview = dialog.querySelector('#staff-photo-preview');
     const photoHint = dialog.querySelector('#staff-photo-hint');
-    const photoHintText = photoHint.textContent;
+    const showPhotoError = (message) => {
+        photoHint.hidden = !message;
+        photoHint.classList.toggle('is-error', !!message);
+        photoHint.textContent = message;
+    };
     const renderPhotoPreview = () => {
         const custom = photoInput.value.trim();
         const shownName = nameInput.value.trim() || googleName || dialog.querySelector('#staff-email').value.trim();
         const valid = !custom || /^https:\/\/\S+$/i.test(custom);
         photoInput.setAttribute('aria-invalid', String(!valid));
-        photoHint.classList.toggle('is-error', !valid);
-        photoHint.textContent = valid ? photoHintText : 'Use an address that starts with https://.';
+        showPhotoError(valid ? '' : 'Use an address that starts with https://.');
         photoPreview.innerHTML = avatarContentHtml(shownName, valid && custom ? custom : googlePhoto);
         const img = photoPreview.querySelector('img');
         if (img && custom && valid) {
-            img.addEventListener('error', () => {
-                photoHint.classList.add('is-error');
-                photoHint.textContent = 'This photo could not be loaded. Check the address.';
-            }, { once: true });
+            img.addEventListener('error', () => showPhotoError('This photo could not be loaded. Check the address.'), { once: true });
         }
     };
     renderPhotoPreview();
     photoInput.addEventListener('input', renderPhotoPreview);
     nameInput.addEventListener('input', renderPhotoPreview);
+    dialog.querySelector('#staff-role').addEventListener('change', (event) => {
+        dialog.querySelector('#staff-role-hint').textContent = STAFF_ROLES[event.target.value].hint;
+    });
 
     const close = () => {
         cardScanSession?.controller?.abort();
@@ -1247,7 +1247,7 @@ function clearAllAppData() {
     // Find all keys used by this application.
     for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
-        if (key.startsWith('attendance_') || key.startsWith('sb-') || key.startsWith('eis_pref_') || key.startsWith(SCAN_LOCK_KEY) || [KIOSK_MODE_KEY, COLOUR_THEME_KEY, COURSE_SESSIONS_KEY, 'theme', 'logs_sort', 'db_sort', 'last_active_course', 'stando_view'].includes(key)) {
+        if (key.startsWith('attendance_') || key.startsWith('sb-') || key.startsWith('eis_pref_') || key.startsWith(SCAN_LOCK_KEY) || key.startsWith(HOLIDAYS_KEY) || [KIOSK_MODE_KEY, COLOUR_THEME_KEY, COURSE_SESSIONS_KEY, 'theme', 'logs_sort', 'db_sort', 'last_active_course', 'stando_view'].includes(key)) {
             keysToRemove.push(key);
         }
     }
@@ -2901,10 +2901,9 @@ function trustedDevicesSectionHtml() {
     return `
         <div id="sect-devices" class="settings-section" style="display:none; flex-direction:column; height:100%;">
             <div class="settings-scroll">
-                ${trustedDevicesHtml((isGlobalAdmin
-        ? 'Attendance is scanned only on trusted devices. You see everyone’s; a device you register is trusted for everyone, as a class tablet is.'
-        : 'Attendance is scanned only on trusted devices: the ones you register, and the class devices an administrator registered. Only you see and change yours.') +
-        ' On the row of this device, <strong>Biometric</strong> lets the scan lock open with the device’s own fingerprint, face or PIN.')}
+                ${trustedDevicesHtml(isGlobalAdmin
+        ? 'Only trusted devices can scan. Those you register are trusted for everyone.'
+        : 'Only trusted devices can scan.')}
             </div>
         </div>`;
 }
@@ -2925,7 +2924,7 @@ function renderTrustedDevices(devices) {
         // A class device an administrator registered is trusted already; registering
         // it too gives it a name and settings of one's own.
         regBtn.title = !isRegistered && cachedDeviceTrust() === true
-            ? 'An administrator trusted this device for everyone. Register it to keep your own settings on it.' : '';
+            ? 'Already trusted by an administrator. Register it to keep your own settings.' : '';
         regBtn.innerHTML = isRegistered
             ? '<i class="fa-solid fa-check-circle" aria-hidden="true"></i> Trusted'
             : '<i class="fa-solid fa-fingerprint" aria-hidden="true"></i> Register This Device';
@@ -2995,7 +2994,7 @@ async function reloadTrustedDevices() {
 }
 
 // A small dialog above Settings that asks for a device's name.
-function showDeviceNameDialog({ title, icon, intro, name = '', confirmText, onSave }) {
+function showDeviceNameDialog({ title, icon, intro = '', name = '', confirmText, onSave }) {
     const dialogBackdrop = document.createElement('div');
     dialogBackdrop.setAttribute('class', 'dialog-backdrop');
     dialogBackdrop.style.zIndex = "10010";
@@ -3006,7 +3005,7 @@ function showDeviceNameDialog({ title, icon, intro, name = '', confirmText, onSa
     dialog.innerHTML = `
         <h3 class="dialog-title"><i class="fa-solid ${icon}" aria-hidden="true"></i> ${escapeHtml(title)}</h3>
         <div class="dialog-content">
-            <p>${escapeHtml(intro)}</p>
+            ${intro ? `<p>${escapeHtml(intro)}</p>` : ''}
             <div class="form-group">
                 <label class="dialog-label-fixed" for="device-name-input"><i class="fa-solid fa-quote-right" aria-hidden="true"></i> Name</label>
                 <input type="text" id="device-name-input" class="form-control" placeholder="Device Name" maxlength="80" value="${escapeHtml(name)}" autocomplete="off">
@@ -3074,7 +3073,7 @@ function bindTrustedDevicesSection(dialog) {
     dialog.querySelector('#register-this-device-btn').onclick = async () => showDeviceNameDialog({
         title: 'Trust This Device',
         icon: 'fa-laptop-medical',
-        intro: 'Give this device a friendly name (e.g., "A-131 Tablet").',
+        intro: 'Name this device, e.g. A-131 Tablet.',
         name: await suggestedDeviceName(),
         confirmText: 'Trust',
         onSave: async (deviceName) => {
@@ -3092,7 +3091,6 @@ function renameTrustedDevice(rowIndex, name) {
     showDeviceNameDialog({
         title: 'Rename Device',
         icon: 'fa-pen',
-        intro: 'The name helps you recognise this device in the list.',
         name,
         confirmText: 'Save',
         onSave: async (deviceName) => {
@@ -3175,7 +3173,9 @@ function showSettingsDialog(initialTab = 'sect-courses') {
     dialogBackdrop.appendChild(dialog);
     document.body.appendChild(dialogBackdrop);
 
-    StandoWebsite.addDownloadControl(dialog.querySelector('#sect-courses'), { forGlobalAdmin: isGlobalAdmin });
+    StandoWebsite.addDownloadControl(dialog.querySelector('#sect-courses'), { forGlobalAdmin: isGlobalAdmin, lecturerId: () => ownHolidays?.id });
+    renderHolidayChoice(dialog);
+    refreshHolidays().then(() => renderHolidayChoice(dialog));
 
     // --- BOMB LOGIC (Restored) ---
     const profilePicContainer = dialog.querySelector('#settings-profile-pic');
@@ -3295,11 +3295,13 @@ window.deleteTrustedDevice = (rowIndex, name) => {
     });
 };
 
-window.deleteStaffKey = (rowIndex, name) => {
+window.deleteStaffKey = (rowIndex, name, role) => {
+    const cardOnly = role === 'Staff'; // Has no access to revoke.
     showConfirmationDialog({
-        title: '<i class="fa-solid fa-user-xmark" style="color:var(--danger-color);"></i> Revoke Access?',
-        message: `Are you sure you want to revoke access for <strong>${escapeHtml(name)}</strong>? They will no longer be able to sign in with their staff card.`,
-        confirmText: '<i class="fa-solid fa-trash"></i> Revoke', // Added Icon
+        title: `<i class="fa-solid fa-user-xmark" style="color:var(--danger-color);"></i> ${cardOnly ? 'Remove from Staff?' : 'Revoke Access?'}`,
+        message: cardOnly ? `Remove <strong>${escapeHtml(name)}</strong> and their card?`
+            : `Are you sure you want to revoke access for <strong>${escapeHtml(name)}</strong>? They will no longer be able to sign in with their staff card.`,
+        confirmText: `<i class="fa-solid fa-trash"></i> ${cardOnly ? 'Remove' : 'Revoke'}`, // Added Icon
         cancelText: '<i class="fa-solid fa-xmark"></i> Cancel',   // Added Icon
         isDestructive: true,
         onConfirm: () => {
@@ -3464,7 +3466,7 @@ function showCourseEditorDialog(courseName, info = null) {
     dialog.innerHTML = `
     <h3 class="dialog-title"><i class="fa-solid fa-book-open"></i> ${title}</h3>
     <div class="dialog-content">
-        ${isGlobalAdmin ? '' : '<p class="form-hint editor-note"><i class="fa-solid fa-lock" aria-hidden="true"></i> You can change this course’s programmes, sections and archiving. The rest is set by an administrator.</p>'}
+        ${isGlobalAdmin ? '' : '<p class="form-hint editor-note"><i class="fa-solid fa-lock" aria-hidden="true"></i> You can edit programmes, sections and archiving.</p>'}
 
         <div class="editor-columns">
             <div class="editor-column">
@@ -3486,7 +3488,7 @@ function showCourseEditorDialog(courseName, info = null) {
                             <input id="edit-c-title" class="form-control" value="${escapeHtml(val(data.title))}" ${off} maxlength="150">
                         </div>
                         ${programmesFieldHtml('edit-c-programmes', data.programmeIds || [])}
-                        ${!isNew ? switchRowHtml('edit-c-archived', data.archived, 'Archived', 'Hidden from lists. Its records stay.') : ''}
+                        ${!isNew ? switchRowHtml('edit-c-archived', data.archived, 'Archived', 'Hidden from lists. Records are kept.') : ''}
                     </div>
                 </section>
 
@@ -3545,7 +3547,6 @@ function showCourseEditorDialog(courseName, info = null) {
                     <h4 class="editor-section-title"><i class="fa-solid fa-user-group" aria-hidden="true"></i>People</h4>
                     <div class="editor-section-body">
                         ${peopleHtml}
-                        ${isGlobalAdmin ? '<p class="form-hint">Teaching assistants scan and add records here, and change only the ones they made.</p>' : ''}
                     </div>
                 </section>
             </div>
@@ -3659,7 +3660,9 @@ function showCourseEditorDialog(courseName, info = null) {
         callWebApp('getGlobalSettingsData', {}, 'POST')
             .then(({ staff = [] }) => {
                 const assistant = s => staffRole(s.role) === 'Assistant';
-                const sorted = [...staff].sort((a, b) => assistant(a) - assistant(b) || (assistant(a)
+                const onCourse = s => [lecturers, assistants].some(set => set.has(String(s.email || '').trim().toLowerCase()));
+                // Staff have no part in courses; one who is on this course already can be taken off it.
+                const sorted = staff.filter(s => staffRole(s.role) !== 'Staff' || onCourse(s)).sort((a, b) => assistant(a) - assistant(b) || (assistant(a)
                     ? staffDisplayName(a).localeCompare(staffDisplayName(b), undefined, { sensitivity: 'base' })
                     : compareLecturers(staffDisplayName(a), staffDisplayName(b))));
                 bindPeoplePicker(dialog.querySelector('#edit-c-people'), sorted, lecturers, assistants);
@@ -3872,9 +3875,9 @@ function showProgrammeEditorDialog(programme) {
                     <label class="dialog-label-fixed" for="programme-name">Full Name</label>
                     <input type="text" id="programme-name" class="form-control" maxlength="150" placeholder="e.g. Civil Engineering" value="${escapeHtml(programme?.name || '')}" autocomplete="off">
                 </div>
-                <p class="form-hint">${isNew ? 'Students choose it when they register their card.' : `A change shows at once for its ${students}.`}</p>
+                ${isNew ? '' : `<p class="form-hint">Used by ${students}.</p>`}
                 ${isNew ? '' : switchRowHtml('programme-archived', programme.archived, 'Archived',
-                    'No longer offered. Its students keep it.')}
+                    'Not offered to new students.')}
             </div>
             <div class="dialog-actions">
                 ${isNew ? '' : '<button type="button" id="delete-programme-btn" class="btn-red tint-danger" style="margin-right:auto;"><i class="fa-solid fa-trash" aria-hidden="true"></i> Delete</button>'}
@@ -4024,7 +4027,7 @@ async function showStudentProfileDialog() {
             </section>
             <section class="sp-section sp-devices" aria-labelledby="sp-devices-title">
                 <h4 class="sp-section-title" id="sp-devices-title">Card sign-in</h4>
-                ${trustedDevicesHtml('Your card signs you in only on a device you trusted, so a card someone else picks up opens nothing. Trust your own phone here; only you see your devices.')}
+                ${trustedDevicesHtml('Your card signs you in only on devices you trust.')}
             </section>
             <section class="sp-section" aria-labelledby="sp-requests-title">
                 <div class="sp-section-head">
@@ -4383,14 +4386,14 @@ function showStudentImportGuide() {
     backdrop.innerHTML = `<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="student-import-title">
         <h3 class="dialog-title" id="student-import-title"><i class="fa-solid fa-file-import"></i> Import Students</h3>
         <div class="dialog-content">
-            <p>Choose an Excel or CSV file. You can select a sheet and assign its columns before importing.</p>
+            <p>Choose an Excel or CSV file, then match its columns.</p>
             <div class="table-container">
                 <table class="database-table">
                     <thead><tr><th>Name</th><th>Card ID</th><th>Email</th>${programmeList ? '<th>Programme</th>' : ''}</tr></thead>
                     <tbody><tr><td>Example Student</td><td>001234</td><td>student@example.edu</td>${programmeList ? '<td>BA CE</td>' : ''}</tr></tbody>
                 </table>
             </div>
-            <p>Keep Card IDs as text to preserve leading zeros.${programmeList ? ' Programme is optional: use a code from Settings → Programmes, or choose one programme for the whole file in the next step.' : ''} Use the template if you need a starting file.</p>
+            <p>Format Card IDs as text to keep leading zeros.${programmeList ? ' Programme is optional.' : ''}</p>
             <button type="button" id="student-template-btn" class="btn-blue btn-sm"><i class="fa-solid fa-download"></i> Download Template</button>
         </div>
         <div class="dialog-actions">
@@ -4523,7 +4526,7 @@ function appearanceFieldsHtml(data, { code, title, editable }) {
     return `
         <div class="appearance-fields">
             <div class="form-group">
-                <label class="dialog-label-fixed" for="edit-c-icon">Course Icon <span class="theme-label-note">Font Awesome class or &lt;i&gt; tag, e.g. fa-solid fa-cube</span></label>
+                <label class="dialog-label-fixed" for="edit-c-icon">Course Icon <span class="theme-label-note">Font Awesome, e.g. fa-solid fa-cube</span></label>
                 <div class="icon-input-wrap">
                     <input type="text" id="edit-c-icon" class="form-control" value="${escapeHtml(icon)}" placeholder="${DEFAULT_COURSE_ICON}" spellcheck="false" autocomplete="off"${off}>
                     <span class="fa-preview" data-icon-preview>${faIconHtml(icon)}</span>
@@ -4531,7 +4534,7 @@ function appearanceFieldsHtml(data, { code, title, editable }) {
                 </div>
             </div>
             <div class="form-group">
-                <label class="dialog-label-fixed">Theme Colours <span class="theme-label-note">pick a swatch or type a hex value</span></label>
+                <label class="dialog-label-fixed">Theme Colours</label>
                 <div class="theme-colours">
                     ${THEME_FAMILIES.map(family => `
                     <div class="theme-colour" title="${family.label}: ${family.hint.toLowerCase()}">
@@ -4542,7 +4545,7 @@ function appearanceFieldsHtml(data, { code, title, editable }) {
                     </div>`).join('')}
                 </div>
                 ${themePreviewHtml({ code, title, icon })}
-                <p class="form-hint theme-note">Live preview of the course with these colours. Everyone sees them while this course is open.${editable ? ' <button type="button" class="link-btn" id="theme-reset-btn">Reset to default colours</button>' : ''}</p>
+                <p class="form-hint theme-note">Shown to everyone in this course.${editable ? ' <button type="button" class="link-btn" id="theme-reset-btn">Reset to default colours</button>' : ''}</p>
             </div>
         </div>`;
 }
@@ -4886,14 +4889,14 @@ async function showDirectEisExportDialog(prefilledDateStr = null) {
                                 ${segmentButtonHtml('data-value="practice"', SESSION_ICONS.practice, 'Practice')}
                             </div>
                         </div>
-                        ${switchRowHtml('manual-hours-check', false, 'Set the hours', 'Otherwise EIS fills in the hours of the section.')}
+                        ${switchRowHtml('manual-hours-check', false, 'Set the hours', 'Otherwise EIS fills them in.')}
                         <div class="form-group" id="export-hours-field" hidden>
                             <label class="dialog-label-fixed" for="hours-custom-input">Hours</label>
                             <input type="number" id="hours-custom-input" class="form-control" value="2" min="1" max="25">
                         </div>
                         ${switchRowHtml('mark-exempted-option', false, 'Mark exempted students absent', 'Students marked R EX in EIS, even if they scanned.')}
-                        ${switchRowHtml('mark-missing-option', false, 'Mark students not in Stando absent', 'Students in EIS who are not in the Student List.')}
-                        ${switchRowHtml('new-tab-option', false, 'Open EIS in a new tab', 'Stando stays open in this tab.')}
+                        ${switchRowHtml('mark-missing-option', false, 'Mark students not in Stando absent')}
+                        ${switchRowHtml('new-tab-option', false, 'Open EIS in a new tab')}
                         <button type="button" id="save-export-btn" class="btn-secondary btn-sm eis-export-file-btn"><i class="fa-solid fa-file-export"></i> Export to file</button>
                     </div>
                 </details>
@@ -5267,6 +5270,7 @@ function init() {
     setupSoundToggle();
 
     setupCatCompanion();
+    setupHolidays();
 
     // Start with nfcSupported as false
     nfcSupported = false;
@@ -5536,6 +5540,9 @@ async function onSuccessfulAuth(isRestore = false) {
         });
         // Scanning needs a trusted device; knowing now lets it start offline later.
         if (isAdmin) checkDeviceTrusted();
+        // Lecturers have a choice of their own; for anyone else only the website's counts.
+        if (isAdmin) refreshHolidays();
+        else { ownHolidays = null; applyHolidays(); }
 
         // 4. Process Available Courses from boot data
         const fetchedCourseDict = bootData.courses;
@@ -7286,7 +7293,7 @@ function showRequestPermissionDialog() {
     <div class="form-group required">
         <label class="dialog-label-fixed" for="request-date">Date</label>
         <input type="date" id="request-date" class="form-control" value="" min="${minDateStr}" max="${maxDateStr}" required>
-        <p class="form-hint">The day you were, or will be, absent: up to 2 working days ago or 7 ahead.</p>
+        <p class="form-hint">From 2 working days ago to 7 ahead.</p>
     </div>
 
     <div class="form-group required">
@@ -7334,7 +7341,7 @@ function showRequestPermissionDialog() {
             <button type="button" class="file-field-btn" id="request-file-btn"><i class="fa-solid fa-paperclip" aria-hidden="true"></i><span>Choose file</span></button>
             <span class="file-field-name" id="request-file-name">No file chosen</span>
         </div>
-        <p class="form-hint">A PDF or an image, up to 5 MB.</p>
+        <p class="form-hint">PDF or image, up to 5 MB.</p>
     </div>
 
     <div class="form-group" id="request-expl-group" hidden>
@@ -8213,14 +8220,22 @@ function staffDisplayName(staff) {
     return String(staff?.name || '').trim() || staff?.googleName || staff?.email || '';
 }
 
-// A staff role as stored: Global, Lecturer or Assistant. Anything unknown is an
-// assistant, who manages nothing.
+// Staff roles as stored, in the order they are offered. Staff only keeps someone's card on
+// file, so a scan knows its owner: they have no access and are not offered in a course's
+// people. Anything unknown is an assistant, who manages nothing.
+const STAFF_ROLES = {
+    Global: { label: 'Administrator', hint: 'Full access.' },
+    Lecturer: { label: 'Lecturer', hint: 'Manages their own courses.' },
+    Assistant: { label: 'Teaching Assistant', hint: 'Records attendance in assigned courses.' },
+    Staff: { label: 'Staff', hint: 'Card on file only, no access.' }
+};
+
 function staffRole(role) {
-    return role === 'Global' || role === 'Lecturer' ? role : 'Assistant';
+    return Object.hasOwn(STAFF_ROLES, role || '') ? role : 'Assistant';
 }
 
 function staffRoleLabel(role) {
-    return { Global: 'Administrator', Lecturer: 'Lecturer', Assistant: 'Teaching Assistant' }[staffRole(role)];
+    return STAFF_ROLES[staffRole(role)].label;
 }
 
 function sbMapDevices(rows) {
@@ -10203,7 +10218,7 @@ function cardFieldsHtml(id, { cardId = '', uid = '', required = true, scan = nfc
             </div>
             <details class="more-settings"${open ? ' open' : ''}>
                 <summary>More settings</summary>
-                ${switchRowHtml(`${id}-use-uid`, useUid, 'Use UID', 'Enter the UID and the Card ID fills in.')}
+                ${switchRowHtml(`${id}-use-uid`, useUid, 'Use UID', 'Fills in the Card ID.')}
             </details>
         </div>`;
 }
@@ -12908,14 +12923,14 @@ function studentEntries() {
     return Object.entries(databaseMap).filter(([, data]) => data && !data.isStaff);
 }
 
-// An on/off setting in a dialog, such as Archived: its name and what it does, with
-// a switch at the end. The whole row toggles it.
-function switchRowHtml(id, checked, title, hint) {
+// An on/off setting in a dialog, such as Archived: its name and, where that is not
+// enough, what it does in a few words, with a switch at the end. The whole row toggles it.
+function switchRowHtml(id, checked, title, hint = '') {
     return `
         <label class="switch-row" for="${id}">
             <span class="switch-row-text">
                 <span class="switch-row-title">${escapeHtml(title)}</span>
-                <span class="switch-row-hint">${escapeHtml(hint)}</span>
+                ${hint ? `<span class="switch-row-hint">${escapeHtml(hint)}</span>` : ''}
             </span>
             <input type="checkbox" role="switch" class="switch-input" id="${id}"${checked ? ' checked' : ''}>
         </label>`;
@@ -13325,7 +13340,7 @@ const SETTINGS_COURSE_SORTS = [
 ];
 let settingsCourseSort = localStorage.getItem('settings_course_sort') || 'term';
 if (!SETTINGS_COURSE_SORTS.some(([value]) => value === settingsCourseSort)) settingsCourseSort = 'term';
-// Chosen filter pills, per list container.
+// Chosen filters, per list container.
 const settingsCourseFacets = {};
 // Staff e-mail → name, so course rows can name their lecturers.
 let settingsStaffNames = new Map();
@@ -13347,12 +13362,11 @@ function bindSettingsSortSelect(select, rerender) {
 }
 
 const COURSE_FACETS = [
-    { id: 'programme', label: 'Programme' },
-    { id: 'semester', label: 'Semester' },
-    { id: 'year', label: 'Academic year' },
-    { id: 'lecturer', label: 'Lecturer' }
+    { id: 'programme', label: 'Programme', all: 'All programmes', icon: 'fa-graduation-cap' },
+    { id: 'semester', label: 'Semester', all: 'All semesters', icon: 'fa-leaf' },
+    { id: 'year', label: 'Academic year', all: 'All years', icon: 'fa-calendar-days' },
+    { id: 'lecturer', label: 'Lecturer', all: 'All lecturers', icon: 'fa-user-tie' }
 ];
-const LECTURER_PILLS = 6;
 
 // A course's lecturers, by name where Settings' staff list or the loaded
 // database (which includes staff) knows them, in title order.
@@ -13380,7 +13394,7 @@ function courseFacetValues(info, facet) {
 
 /**
 * Renders the course list within the Settings dialog as compact rows.
-* Handles Active & Archived grouping, sorting, search and filter pills.
+* Handles Active & Archived grouping, sorting, search and filters.
 * @param {Object} courseInfo - The dictionary of course metadata.
 * @param {string} [filterText=''] - Optional text to filter the list.
 */
@@ -13390,7 +13404,7 @@ function renderCoursesInSettings(courseInfo, filterText = '', targetContainerId 
     closeRowMenus();
 
     const facets = settingsCourseFacets[container.id] ||
-        (settingsCourseFacets[container.id] = { programme: null, semester: null, year: null, lecturer: null, expanded: false });
+        (settingsCourseFacets[container.id] = { programme: null, semester: null, year: null, lecturer: null });
 
     // 1. Prepare Search Terms
     const lowerFilter = filterText.toLowerCase().trim();
@@ -13413,8 +13427,8 @@ function renderCoursesInSettings(courseInfo, filterText = '', targetContainerId 
                 eisId.includes(lowerFilter);
         });
 
-    // 3. Filter pills narrow the loaded rows. `except` leaves one group out, so
-    // its own counts show what choosing another of its values would give.
+    // 3. Filters narrow the loaded rows. `except` leaves one out, so its own
+    // counts show what choosing another of its values would give.
     const matchesFacets = (entry, except = null) => COURSE_FACETS.every(({ id }) =>
         id === except || !facets[id] || courseFacetValues(entry[1], id).some(value => value.key === facets[id]));
 
@@ -13429,9 +13443,9 @@ function renderCoursesInSettings(courseInfo, filterText = '', targetContainerId 
     const filteredCourses = searched.filter(entry => matchesFacets(entry))
         .sort(sorters[settingsCourseSort] || compareCoursesForDisplay);
 
-    // A pill group appears only when it can narrow the list, or while one of
-    // its pills is chosen so it can be cleared. Same order as the list.
-    const facetsHtml = COURSE_FACETS.map(({ id, label }) => {
+    // One row of dropdowns, each only when it can narrow the list, or while one of
+    // its values is chosen so it can be cleared. Same order as the list.
+    const facetsHtml = COURSE_FACETS.map(({ id, label, all, icon }) => {
         const counts = new Map();
         searched.filter(entry => matchesFacets(entry, id)).forEach(entry => {
             new Map(courseFacetValues(entry[1], id).map(value => [value.key, value])).forEach(value => {
@@ -13442,22 +13456,16 @@ function renderCoursesInSettings(courseInfo, filterText = '', targetContainerId 
         });
         if (facets[id] && !counts.has(facets[id])) counts.set(facets[id], { key: facets[id], label: facets[id], count: 0 });
         if (counts.size < 2 && !facets[id]) return '';
-        let values = [...counts.values()].sort(
+        const values = [...counts.values()].sort(
             id === 'year' ? (a, b) => (b.start || 0) - (a.start || 0) || a.key.localeCompare(b.key) :
                 id === 'semester' ? (a, b) => (TERM_ORDER[a.key] ?? 9) - (TERM_ORDER[b.key] ?? 9) :
                     id === 'programme' ? (a, b) => a.label.localeCompare(b.label, undefined, { numeric: true, sensitivity: 'base' }) :
                         (a, b) => compareLecturers(a.full || a.label, b.full || b.label));
-        let more = '';
-        if (id === 'lecturer' && !facets.expanded && values.length > LECTURER_PILLS + 1) {
-            const hidden = values.length - LECTURER_PILLS;
-            values = values.filter((value, index) => index < LECTURER_PILLS || value.key === facets[id]);
-            more = `<button type="button" class="more" data-facet-more>+${hidden} more</button>`;
-        }
-        return `<div class="settings-facet" role="group" aria-label="${label}"><span class="settings-facet-label">${label}</span>${values.map(value =>
-            `<button type="button" data-facet="${id}" data-value="${escapeHtml(value.key)}" aria-pressed="${value.key === facets[id]}"${value.full && value.full !== value.label ? ` title="${escapeHtml(value.full)}"` : ''}>${escapeHtml(value.label)}<span>${value.count}</span></button>`).join('')}${more}</div>`;
+        return `<label class="icon-select${facets[id] ? ' is-active' : ''}" title="${label}"><i class="fa-solid ${icon}" aria-hidden="true"></i><select data-facet="${id}" class="sort-dropdown" aria-label="${label}" data-no-dirty><option value="">${all}</option>${values.map(value =>
+            `<option value="${escapeHtml(value.key)}"${value.key === facets[id] ? ' selected' : ''}>${escapeHtml(value.label)} (${value.count})</option>`).join('')}</select></label>`;
     }).join('');
 
-    let html = facetsHtml ? `<div class="settings-facets">${facetsHtml}</div>` : '';
+    let html = facetsHtml ? `<div class="settings-facets" role="group" aria-label="Filter courses">${facetsHtml}</div>` : '';
 
     // 4. Handle Empty State
     if (filteredCourses.length === 0) {
@@ -13539,23 +13547,20 @@ function renderCoursesInSettings(courseInfo, filterText = '', targetContainerId 
         };
     }
 
-    // Filter pills: bound once per list, re-rendering with the latest data and search.
+    // Filters: bound once per list, re-rendering with the latest data and search.
     container._rerenderCourses = () => renderCoursesInSettings(courseInfo, filterText, targetContainerId);
     if (!container._facetsBound) {
         container._facetsBound = true;
-        container.addEventListener('click', (event) => {
-            const more = event.target.closest('[data-facet-more]');
-            const pill = event.target.closest('[data-facet]');
-            if (!more && !pill) return;
-            const state = settingsCourseFacets[container.id];
-            if (more) state.expanded = true;
-            else state[pill.dataset.facet] = state[pill.dataset.facet] === pill.dataset.value ? null : pill.dataset.value;
+        container.addEventListener('change', (event) => {
+            const facet = event.target.dataset?.facet;
+            if (!facet) return;
+            settingsCourseFacets[container.id][facet] = event.target.value || null;
+            // The row keeps its sideways scroll (phones) and the keyboard focus.
+            const scrolled = container.querySelector('.settings-facets').scrollLeft;
             container._rerenderCourses();
-            // Keep keyboard focus on the same pill after the list re-renders.
-            const selector = pill
-                ? `[data-facet="${pill.dataset.facet}"][data-value="${CSS.escape(pill.dataset.value)}"]`
-                : '[data-facet="lecturer"]';
-            container.querySelector(selector)?.focus({ preventScroll: true });
+            const row = container.querySelector('.settings-facets');
+            if (row) row.scrollLeft = scrolled;
+            row?.querySelector(`[data-facet="${facet}"]`)?.focus({ preventScroll: true });
         });
     }
 
@@ -13596,7 +13601,8 @@ function renderStaffInSettings(staffList, filterText = '') {
     const roleGroups = [
         { name: 'Administrators', byTitle: true, items: filtered.filter(s => staffRole(s.role) === 'Global') },
         { name: 'Lecturers', byTitle: true, items: filtered.filter(s => staffRole(s.role) === 'Lecturer') },
-        { name: 'Teaching assistants', byTitle: false, items: filtered.filter(s => staffRole(s.role) === 'Assistant') }
+        { name: 'Teaching assistants', byTitle: false, items: filtered.filter(s => staffRole(s.role) === 'Assistant') },
+        { name: 'Staff', byTitle: true, items: filtered.filter(s => staffRole(s.role) === 'Staff') }
     ];
 
     let html = '';
@@ -13620,13 +13626,13 @@ function renderStaffInSettings(staffList, filterText = '') {
                     ${userAvatarHtml(shown, s.photo, 'user-avatar settings-row-avatar')}
                     <div class="settings-row-main">
                         <span class="settings-row-title">${escapeHtml(shown)}</span>
-                        <span class="settings-row-people${named ? '' : ' is-empty'}"><span class="settings-row-role role-chip">${escapeHtml(role)}</span>${named ? `<span class="selectable">${escapeHtml(s.email)}</span>` : 'Name appears after their first Google sign-in'}</span>
+                        <span class="settings-row-people${named ? '' : ' is-empty'}"><span class="settings-row-role role-chip">${escapeHtml(role)}</span>${named ? `<span class="selectable">${escapeHtml(s.email)}</span>` : 'No name yet'}</span>
                     </div>
                     <div class="settings-row-meta"><span class="settings-row-term">${escapeHtml(role)}</span></div>
                     ${isGlobalAdmin ? `<div class="card-actions">
                         ${rowEditButtonHtml(`Edit ${shown}`, 'edit-staff-btn',
                 `${index} data-name="${escapeHtml(s.name)}" data-google-name="${escapeHtml(s.googleName)}" data-photo-url="${escapeHtml(s.photoUrl)}" data-google-photo="${escapeHtml(s.googlePhoto)}" data-uid="${escapeHtml(s.uid)}" data-email="${escapeHtml(s.email)}" data-role="${escapeHtml(staffRole(s.role))}"`)}
-                        ${rowMenuHtml([{ label: 'Revoke access', icon: 'fa-solid fa-trash', danger: true, className: 'delete-staff-btn', attrs: `${index} data-name="${escapeHtml(shown)}"` }],
+                        ${rowMenuHtml([{ label: staffRole(s.role) === 'Staff' ? 'Remove' : 'Revoke access', icon: 'fa-solid fa-trash', danger: true, className: 'delete-staff-btn', attrs: `${index} data-name="${escapeHtml(shown)}" data-role="${staffRole(s.role)}"` }],
                     `More actions for ${shown}`)}
                     </div>` : ''}
                 </div>
@@ -13648,7 +13654,7 @@ function renderStaffInSettings(staffList, filterText = '') {
         btn.onclick = () => window.editStaffKey(btn.dataset.rowIndex, btn.dataset.name, btn.dataset.uid, btn.dataset.email, btn.dataset.role, btn.dataset.googleName, btn.dataset.photoUrl, btn.dataset.googlePhoto);
     });
     container.querySelectorAll('.delete-staff-btn').forEach(btn => {
-        btn.onclick = () => window.deleteStaffKey(btn.dataset.rowIndex, btn.dataset.name);
+        btn.onclick = () => window.deleteStaffKey(btn.dataset.rowIndex, btn.dataset.name, btn.dataset.role);
     });
 }
 
@@ -15746,6 +15752,107 @@ function setupCatCompanion() {
     ];
 
     window.CatCompanion?.configure({ messages });
+}
+
+// ============================================================
+// HOLIDAY DECORATIONS
+// They come from bredliplaku.com/js/holidays.js, shared with the other websites, which has every
+// holiday and its days; a new one there needs nothing here. Each lecturer turns them all on or
+// off in Settings → Courses; on until they do. The website being visited decides, not the
+// course: on a lecturer's own (data-stando-lecturer, see embed.js) their choice counts for
+// every visitor, so a course two lecturers share has them on one's website and not on the
+// other's. Stando's own address is nobody's: there a lecturer's choice counts for themselves,
+// and everyone else has them.
+// ============================================================
+const HOLIDAYS_KEY = 'stando_holidays_'; // + the website's lecturer: '0' while they are off, so the next visit starts without them
+const standoPage = window.STANDO_PAGE || { lecturer: null, holidays: !window.STANDO_EMBEDDED };
+let pageHolidays = null; // The choice of the lecturer whose website this is; null: not known, or nobody's
+let ownHolidays = null; // { id, on } of the lecturer signed in: their staff id and choice; null for anyone else
+let holidaysShown = null;
+let holidaysScript = null;
+let holidaysAsked = 0;
+
+// What this browser saw last shows at once. A first visit to a lecturer's website waits for
+// the answer, so that snow never starts on one that has it off.
+function setupHolidays() {
+    let seen = null;
+    try { seen = localStorage.getItem(HOLIDAYS_KEY + (standoPage.lecturer || '')); } catch { /* Asked below. */ }
+    if (seen || !standoPage.lecturer) showHolidays(seen !== '0');
+    if (standoPage.lecturer) refreshHolidays();
+}
+
+// Asks for both choices. Without an answer (offline, say) what shows stays as it is.
+async function refreshHolidays() {
+    const asked = ++holidaysAsked;
+    try {
+        const choice = sbUnwrap(await withinTime(supabaseClient.rpc('holidays_choice', { p_lecturer: standoPage.lecturer }), 8000));
+        if (asked !== holidaysAsked) return; // Asked again, or changed, meanwhile.
+        pageHolidays = choice?.page ?? null;
+        ownHolidays = choice?.id ? { id: choice.id, on: choice.mine } : null;
+        applyHolidays();
+    } catch (error) {
+        console.warn('Holiday decorations choice unavailable:', error?.message || error);
+        if (holidaysShown === null) showHolidays(true);
+    }
+}
+
+function applyHolidays() {
+    const on = (standoPage.lecturer ? pageHolidays : ownHolidays?.on) ?? true;
+    try { localStorage.setItem(HOLIDAYS_KEY + (standoPage.lecturer || ''), on ? '1' : '0'); } catch { /* Asked again next time. */ }
+    showHolidays(on);
+}
+
+function showHolidays(on) {
+    if (on === holidaysShown) return;
+    holidaysShown = on;
+    if (!standoPage.holidays) return;
+    if (window.Holidays) {
+        if (on) window.Holidays.auto(); // By the calendar.
+        else window.Holidays.stop();
+    } else if (on && !holidaysScript) {
+        holidaysScript = document.createElement('script');
+        holidaysScript.src = 'https://bredliplaku.com/js/holidays.js';
+        holidaysScript.onload = () => { if (!holidaysShown) window.Holidays?.stop(); }; // Turned off as it loaded.
+        holidaysScript.onerror = () => { holidaysScript = null; }; // Stando does without.
+        document.head.appendChild(holidaysScript);
+    }
+}
+
+async function saveOwnHolidays(on) {
+    sbUnwrap(await supabaseClient.rpc('set_my_holidays', { p_on: on }));
+    holidaysAsked++; // An answer still on its way is from before.
+    ownHolidays = { ...ownHolidays, on };
+    if (standoPage.lecturer === ownHolidays.id) pageHolidays = on;
+    applyHolidays();
+}
+
+// The lecturer's checkbox, beside Stando on your website in Settings → Courses.
+function renderHolidayChoice(dialog) {
+    const section = dialog.querySelector('#sect-courses');
+    let row = section.querySelector('.holiday-choice');
+    if (!ownHolidays) { row?.remove(); return; }
+    if (!row) {
+        row = document.createElement('label');
+        row.className = 'holiday-choice';
+        row.title = 'For you and everyone who visits your website';
+        row.innerHTML = '<input type="checkbox" data-no-dirty> Holiday decorations';
+        section.querySelector('.website-download-copy').after(row);
+        row.querySelector('input').addEventListener('change', async ({ target: input }) => {
+            const on = input.checked;
+            input.disabled = true;
+            try {
+                await saveOwnHolidays(on);
+                showNotification('success', 'Saved', `Holiday decorations are ${on ? 'on' : 'off'}.`);
+            } catch (error) {
+                input.checked = !on;
+                showNotification('error', 'Not Saved', error?.message || 'Check your connection and try again.');
+            } finally {
+                input.disabled = false;
+            }
+        });
+    }
+    const input = row.querySelector('input');
+    if (!input.disabled) input.checked = ownHolidays.on; // Not while it saves.
 }
 
 // Direct visits wait for page load; the website loader may arrive after it.

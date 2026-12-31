@@ -7,11 +7,13 @@
     // The cat companion only on websites that ask for it; data-stando-cat="vector" or "pixel"
     // picks its drawing (without a value, Stando's own: pixel).
     const showCat = entry.hasAttribute('data-stando-cat');
-    // The holidays (bredliplaku.com/js/holidays.js: at Christmas, snow, lights and the cat's
-    // Santa hat), on their own, only on websites that ask for them: data-stando-holiday.
-    const showHoliday = entry.hasAttribute('data-stando-holiday');
     const catStyle = entry.getAttribute('data-stando-cat');
     window.STANDO_EMBEDDED = true;
+    // Whose website this is (their staff id, written into the file they downloaded): their
+    // Settings decide whether it has the holiday decorations (setupHolidays in js/scripts.js).
+    // A file without it has them only if it asks: data-stando-holiday.
+    const lecturer = Number(entry.getAttribute('data-stando-lecturer')) || null;
+    window.STANDO_PAGE = { lecturer, holidays: !!lecturer || entry.hasAttribute('data-stando-holiday') };
     const appBase = new URL('./', entry.src);
     const iconSelector = 'link[rel~="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]';
     const hostIcons = [...document.querySelectorAll(iconSelector)].map(link => {
@@ -128,13 +130,10 @@
             throw new Error('Invalid application page');
         }
 
-        // The holidays (marked data-stando-holiday) only on websites that ask for them.
-        const scripts = [...page.querySelectorAll('script[src]')]
-            .filter(source => showHoliday || !source.hasAttribute('data-stando-holiday'))
-            .map(source => {
-                source.setAttribute('src', new URL(source.getAttribute('src'), appBase).href);
-                return source;
-            });
+        const scripts = [...page.querySelectorAll('script[src]')].map(source => {
+            source.setAttribute('src', new URL(source.getAttribute('src'), appBase).href);
+            return source;
+        });
         // The downloaded HTML already applies the initial theme. The application
         // scripts below handle startup; do not replay inline bootstrap scripts.
         page.querySelectorAll('script, base, #stando-startup-theme').forEach(node => node.remove());

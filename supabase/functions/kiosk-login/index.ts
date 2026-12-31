@@ -151,9 +151,13 @@ Deno.serve(async (req) => {
 
     const { data: staffRows, error: staffErr } = await admin
       .from("staff")
-      .select("name,email")
+      .select("name,email,role")
       .in("uid", candidateUids);
     if (staffErr) throw staffErr;
+    // The role Staff only keeps a card on file, so scans know its owner: it opens nothing.
+    if (staffRows?.[0]?.role === "Staff") {
+      return json({ result: "error", message: "This card is on file, but does not sign in." });
+    }
     let person = staffRows?.[0] as { name: string | null; email: string } | undefined;
 
     if (!person) {

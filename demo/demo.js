@@ -53,8 +53,9 @@
 
         // The app's own scripts, in its order. The database's library, Google's sign-in, the cat
         // and the holidays stay out.
+        window.STANDO_PAGE = { lecturer: null, holidays: false };
         for (const { src } of scripts) {
-            if (!src || /supabase|accounts\.google|cat-companion|holidays/.test(src)) continue;
+            if (!src || /supabase|accounts\.google|cat-companion/.test(src)) continue;
             try {
                 if (/^https?:/.test(src)) await loadFrom(src);
                 else run(general(await fetchText(src), src), new URL(src, app).href);

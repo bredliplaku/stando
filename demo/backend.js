@@ -292,6 +292,7 @@
                 assistantCourses: p?.role === 'Assistant' ? db.courses.filter(c => assists(p, c) && !c.archived).map(c => c.name) : [] };
         },
         staff_profiles() { const p = me(); return db.staff.filter(s => p?.role === 'Global' || String(s.email).toLowerCase() === p?.email).map(profile); },
+        holidays_choice: () => ({ page: null, id: null, mine: null }), // The demo has no holidays, nor their setting.
         staff_directory: () => db.staff.map(s => ({ ...profile(s), role: s.role })),
         device_is_trusted: ({ p_device_id }) => trusts(p_device_id, me()?.email, true),
         staff_card_unlock_ready({ p_device_id }) { const p = me(); return db.staff.some(s => s.uid && String(s.email).toLowerCase() === p?.email) && trusts(p_device_id, p.email, p.role !== 'Assistant'); },

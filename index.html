@@ -681,11 +681,9 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
     <script src="js/data-utils.js"></script>
     <script src="js/website.js"></script>
-    <!-- Optional: Stando starts without them, if bredliplaku.com cannot be reached. The
-         holidays (Christmas, 1 December to 5 January: snow that settles on the panels, lights,
-         the cat's Santa hat) come, on websites that embed Stando, only where they are asked
-         for (data-stando-holiday), as the cat is (data-stando-cat). -->
-    <script src="https://bredliplaku.com/js/holidays.js" data-stando-optional data-stando-holiday></script>
+    <!-- Optional: Stando starts without it, if bredliplaku.com cannot be reached. The holiday
+         decorations (bredliplaku.com/js/holidays.js) are loaded by setupHolidays in
+         js/scripts.js, only where the lecturer has them on. -->
     <script src="https://bredliplaku.com/js/cat-companion.js" data-stando-optional></script>
     <script src="js/scripts.js"></script>
 
